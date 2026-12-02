@@ -1,0 +1,17 @@
+Name,Formula,Composition,Material_Category,Structure,Band_Gap_Type,Band_Gap_Temp_K,Band_Gap_eV,Source
+Silicon,Si,100%Silicon,Elemental semiconductor,Diamond cubic,Indirect,300,1.12,Wikipedia
+Germanium,Ge,100%Germanium,Elemental semiconductor,Diamond cubic,Indirect,300,0.67,Wikipedia
+Diamon,C,100%Carbon,Elemental semiconductor,Diamond cubic,Indirect,300,5.47,Wikipedia
+Gallium Arsenide,GaAs,50%Gallium + 50%Arsenic,III-V compound,Zinc blende ,Direct,300,1.424,Wikipedia
+Gallium Nitride,GaN,50%Gallium + 50%Nitrogen,III-V compound,Wurtzite,Direct,300,3.4,Wikipedia
+Gallium Nitride,GaN,50%Gallium + 50%Nitrogen,III-V compound,Zinc blende,Direct,300,3.2,Wikipedia
+Indium phosphide,InP,50%Indium + 50%Phosphorus,III-V compound,Zinc blende,Direct,300,1.35,Wikipedia
+Zinc sulfide,ZnS,50%Zinc + 50%Sulfur,II-VI compound,Zinc blende,Direct,300,3.54,Wikipedia
+Zinc sulfide,ZnS,50%Zinc + 50%Sulfur,II-VI compound,Wurtzite,Direct,300,3.91,Wikipedia
+Zinc selenide,ZnSe,50%Zinc + 50%Selenide,II-VI compound,Zinc blende,Direct,300,2.7,Wikipedia
+Cadmium telluride,CdTe,50%Cadmium + 50%Tellurium,II-VI compound,Zinc blende,Direct,300,1.49,"Wikipedia, Gemini"
+Aluminum gallium arsenide,AlGaAs,10%Aluminum + 40%Gallium + 50%Arsenic,Ternary Alloy,Zinc blende,Direct,300,1.67,"Wikipedia, Gemini"
+Aluminum gallium arsenide,AlGaAs,30%Aluminum + 20%Gallium + 50%Arsenic,Ternary Alloy,Zinc blende,Direct,300,2.15,"Wikipedia, Gemini"
+Indium gallium arsenide,InGaAs,26.5%Indium + 23.5%Gallium + 50%Arsenic,Ternary Alloy,Zinc blende,Direct ,300,0.75,"Wikipedia, Gemini"
+Aluminum gallium nitride,AlGaN,12.5%Aluminum + 37.5%Gallium + 50%Nitrogen,Ternary Alloy,Wurtzite,Direct ,300,3.9,"Wikipedia, Gemini"
+Mercury cadmium telluride,HgCdTe,35%Mercury + 15%Cadmium + 50%Tellurium,Ternary Alloy,Zinc blende,Direct ,300,0.25,"Wikipedia, Gemini"
