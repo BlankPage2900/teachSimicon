@@ -5,34 +5,42 @@ from sklearn.metrics import mean_absolute_error as mae
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 from data_loader import com_df, num_cols, text_cols
+from pathlib import Path
+import pandas as pd
 
+BASE_DIR = Path(__file__).resolve().parent
 
+varshin_df = pd.read_csv(BASE_DIR / "varshin_use.csv")
 def predict_bandgap_varshni(
-    Eg0: float,
-    alpha: float,
-    beta: float,
-    temperature: float
+   formula : str ,
+   temperature : float ,
+   # let default be r 
+   valley: str = "Gamma"
 ):
     """
-    Predict the semiconductor band gap at a given temperature
-    using the Varshni equation.
+    Predict the semiconductor band gap at a given
+    temperature using the Varshni equation.
 
     Args:
-        Eg0: Band gap at 0 K, in eV.
-        alpha: Varshni temperature coefficient.
-        beta: Varshni temperature coefficient, in K.
+        formula: Semiconductor chemical formula.
         temperature: Temperature in K.
+        valley: Band structure valley. Defaults to Gamma.
 
     Returns:
         Predicted band gap in eV.
     """
 
+    select_rows = varshin_df[
+    (varshin_df["Formula"] == formula) &
+    (varshin_df["Valley"] == valley)
+    ]
+
     # Varshni equation
-    band_gap = Eg0 - ((alpha * temperature**2) / (temperature + beta))
-    return band_gap
+    band_gap = select_rows['Eg_0_eV'].iloc[0] - ((select_rows['Alpha_eV_per_K'].iloc[0] * temperature**2) / (temperature + select_rows['Beta_K'].iloc[0]))
+    #return band_gap
 
 
-def predict_bandgap_ml(com_df):
+def predict_bandgap_ml():
     """
     Train and evaluate a Random Forest model to predict
     semiconductor experimental band-gap values.

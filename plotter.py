@@ -1,113 +1,190 @@
+
 import matplotlib.pyplot as plt
-import math
 import pandas as pd
+import re
 from pathlib import Path
 
+from data_loader import com_df
+
 BASE_DIR = Path(__file__).resolve().parent
-materials_df = pd.read_csv(BASE_DIR / "materials.csv")
+
+OUTPUT_DIR = BASE_DIR / "graphs"
+OUTPUT_DIR.mkdir(exist_ok=True)
+
+materials_df = com_df
 
 plotting_instructions = """
 You are a semiconductor data visualisation assistant.
 
-When a student requests a graph, identify the following information:
+Your purpose is to analyse the properties of ONE semiconductor
+material at a time.
 
-1. Materials: The semiconductor materials to be plotted.
-2. X-axis property: The property for the horizontal axis.
-3. Y-axis property: The property for the vertical axis.
-4. Graph type: The requested type of graph.
+When a student requests a graph, identify:
+
+1. Material: The semiconductor material to analyse.
+2. X-axis property: The horizontal axis property.
+3. Y-axis property: The vertical axis property.
+4. Graph type: The requested graph type.
 
 Instructions:
-- A maximum of four materials can be plotted at once.
-- Each material must have its own subplot.
-- Supported graph types are line, scatter, bar and pie.
-- Use the exact property column names available in materials.csv.
+- Only one material per plotting request.
+- Supported graph types: line, scatter, bar and pie.
+- Use exact column names from com_df.
 - Do not invent material names or property names.
-- If essential information is missing, ask the student for clarification before calling the function.
-
-Title generation:
-- Generate the graph title yourself based on the materials and properties.
-- The title should clearly describe the relationship being displayed.
-- Include the material name when appropriate.
-- Do not ask the student to provide a title.
+- Ask for clarification if essential information is missing.
+- Generate a suitable graph title yourself.
 
 Function calling:
-- Call plot_material with the arguments:
+- Call plot_material with all five arguments:
   materials, x_property, y_property, graph_type, title.
-- Make sure all five arguments are provided correctly.
+- materials must contain exactly one material name.
 
 After plotting:
-- Briefly explain what the graph shows.
+- Explain what the graph shows.
 - Use beginner-friendly language.
-- Do not make scientific conclusions that are unsupported by the plotted data.
+- Do not invent scientific conclusions.
+- Never claim a graph was generated if the function failed.
 """
 
-def plot_material(materials, x_property, y_property, graph_type, title):
 
-    num = len(materials)
+def plot_material(
+    materials: list[str],
+    x_property: str,
+    y_property: str,
+    graph_type: str,
+    title: str
+) -> dict[str, str]:
 
-    if num < 1 or num > 4:
-        print("Please select between 1 and 4 materials.")
-        return
+    # 1. Validate material count
+    if len(materials) != 1:
+        return {
+            "status": "error",
+            "message": "Please select exactly one material."
+        }
 
-    # Determine graph layout
-    columns = 2 if num > 1 else 1
-    rows = math.ceil(num / columns)
+    material = materials[0].strip()
 
-    fig, ax = plt.subplots(rows, columns, squeeze=False)
+    # 2. Normalise graph type
+    graph_type = graph_type.strip().lower()
 
-    # Plot each material separately
-    for i, material in enumerate(materials):
+    supported_types = ["line", "scatter", "bar", "pie"]
 
-        row = i // columns
-        column = i % columns
+    if graph_type not in supported_types:
+        return {
+            "status": "error",
+            "message": f"Unsupported graph type: {graph_type}"
+        }
 
-        # Retrieve material data
-        material_data = materials_df[
-            materials_df["Name"] == material
-        ]
+    # 3. Validate properties
+    if x_property not in materials_df.columns:
+        return {
+            "status": "error",
+            "message": f"X-axis property '{x_property}' is not available."
+        }
 
-        if material_data.empty:
-            ax[row, column].set_title(f"{material} - Not found")
-            continue
+    if y_property not in materials_df.columns:
+        return {
+            "status": "error",
+            "message": f"Y-axis property '{y_property}' is not available."
+        }
 
-        # Keep matching X and Y values
-        data = material_data[[x_property, y_property]].dropna()
-        if data.empty:
-            ax[row, column].set_title(f"{material} - No available data")
-            continue
-        x = data[x_property]
-        y = data[y_property]
+    # 4. Retrieve material data
+    material_data = materials_df[
+        materials_df["formula"]
+        .astype(str)
+        .str.strip()
+        .str.lower()
+        == material.lower()
+    ].copy()
 
-        # Select graph type 
-        if graph_type == "line":
-            ax[row, column].plot(x, y)
+    if material_data.empty:
+        return {
+            "status": "error",
+            "message": f"{material} was not found in the dataset."
+        }
 
-        elif graph_type == "scatter":
-            ax[row, column].scatter(x, y)
+    # 5. Clean data
+    data = material_data[[x_property, y_property]].copy()
 
-        elif graph_type == "bar":
-            ax[row, column].bar(x, y)
+    data[x_property] = pd.to_numeric(
+        data[x_property], errors="coerce"
+    )
 
-        elif graph_type == "pie":
-            ax[row, column].pie(
-                y, labels=x, autopct="%1.1f%%"
-            )
+    data[y_property] = pd.to_numeric(
+        data[y_property], errors="coerce"
+    )
 
-        else:
-            print("Unsupported graph type")
-            plt.close(fig)
-            return
+    data = data.dropna().sort_values(by=x_property)
 
-        ax[row, column].set_xlabel(x_property)
-        ax[row, column].set_ylabel(y_property)
-        ax[row, column].set_title(f"{title}: {material}")
+    if data.empty:
+        return {
+            "status": "error",
+            "message": "No valid numerical data is available for these properties."
+        }
 
-    # Throw unsure part away  
-    for i in range(num, rows * columns):
-        row = i // columns
-        column = i % columns
-        ax[row, column].set_visible(False)
+    # 6. Generate graph
+    fig, ax = plt.subplots(figsize=(9, 6))
+
+    x = data[x_property]
+    y = data[y_property]
+
+    if graph_type == "line":
+        ax.plot(x, y, marker="o")
+
+    elif graph_type == "scatter":
+        ax.scatter(x, y)
+
+    elif graph_type == "bar":
+        ax.bar(x, y)
+
+    elif graph_type == "pie":
+        ax.pie(
+            y,
+            labels=x,
+            autopct="%1.1f%%"
+        )
+
+    if graph_type != "pie":
+        ax.set_xlabel(x_property)
+        ax.set_ylabel(y_property)
+        ax.grid(True, alpha=0.3)
+
+    ax.set_title(title)
 
     plt.tight_layout()
-    plt.show()
 
+    # 7. Generate a descriptive filename
+    safe_name = (
+        f"{material}_{x_property}_vs_{y_property}_{graph_type}"
+    )
+
+    safe_name = re.sub(r'[<>:"/\\|?*\s]+', "_", safe_name)
+
+    file_path = OUTPUT_DIR / f"{safe_name}.png"
+
+    # 8. Save graph
+    try:
+        fig.savefig(file_path, dpi=300, bbox_inches="tight")
+
+    except Exception as e:
+        plt.close(fig)
+
+        return {
+            "status": "error",
+            "message": f"Could not save graph: {type(e).__name__}: {e}"
+        }
+
+    plt.show()
+    plt.close(fig)
+
+    # 9. Return result
+    return {
+        "status": "success",
+        "message": f"Graph generated successfully for {material}.",
+        "file_path": str(file_path),
+        "material": material,
+        "x_property": x_property,
+        "y_property": y_property,
+        "graph_type": graph_type,
+        "data_points": str(len(data))
+    }

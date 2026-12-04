@@ -1,30 +1,38 @@
+import talker
+print("=== teachingSemicon ===")
+print("Semiconductor AI Teacher")
+print("Type 'exit' to quit.")
 
-from llm_client import ask_llm
 
-instructions = """
-You are a semiconductor assistant.
+# Franke starts the conversation
+try:
+    opening = talker.learning_func(
+        "A new student has just joined. "
+        "Introduce yourself as Franke and warmly "
+        "welcome the student. Start getting to know "
+        "them by asking one friendly question about "
+        "their background or interest in semiconductors."
+    )
 
-If the student asks for material information,
-use the available Python tools to retrieve the data.
+    print("\nFranke:", opening["explanation"])
 
-Explain the retrieved information clearly.
-Do not invent material properties.
-"""
+except Exception as e:
+    print("\nERROR:")
+    print(type(e).__name__, e)
 
-print("=== teachingSemicon Test ===")
 
+# Student conversation
 while True:
     question = input("\nStudent: ")
 
-    if question.lower() in ["exit", "quit"]:
-        print("Test ended.")
+    if question.lower().strip() in ["exit", "quit"]:
+        print("Conversation ended.")
         break
 
     try:
-        answer = ask_llm(instructions, question)
+        result = talker.learning_func(question)
 
-        print("\nGemini:")
-        print(answer)
+        print("\nFranke:", result["explanation"])
 
     except Exception as e:
         print("\nERROR:")
