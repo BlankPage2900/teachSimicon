@@ -6,3 +6,4 @@ matminer
 google-genai
 python-dotenv
 streamlit
+setuptools<81
