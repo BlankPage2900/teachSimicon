@@ -1,9 +1,27 @@
 from sklearn.impute import SimpleImputer 
 import pandas as pd
+from pathlib import Path
 from matminer.datasets import load_dataset
-electronic_df = load_dataset("boltztrap_mp")
-temperature_df = load_dataset("ucsb_thermoelectrics")
-gap_df = load_dataset("expt_gap_kingsbury")
+
+# Use a writable folder on Streamlit Cloud
+DATA_HOME = Path("/tmp/matminer_data")
+DATA_HOME.mkdir(parents=True, exist_ok=True)
+
+# Load the three datasets into the same folder
+electronic_df = load_dataset(
+    "boltztrap_mp",
+    data_home=str(DATA_HOME)
+)
+
+temperature_df = load_dataset(
+    "ucsb_thermoelectrics",
+    data_home=str(DATA_HOME)
+)
+
+gap_df = load_dataset(
+    "expt_gap_kingsbury",
+    data_home=str(DATA_HOME)
+)
 
 #changing neme:composition in temp_df to formular
 df_temp = temperature_df.rename(columns={"composition": "formula"})
