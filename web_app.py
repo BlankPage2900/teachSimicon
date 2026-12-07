@@ -1,7 +1,6 @@
 
 import streamlit as st
 
-from talker import learning_func
 from memorizer import (
     load_memory,
     save_memory,
@@ -34,6 +33,9 @@ if "page" not in st.session_state:
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
+
+if "user_id" not in st.session_state:
+    st.session_state.user_id = None
 
 
 # ==================================
@@ -81,6 +83,17 @@ h1, h2, h3, p, label {
     border-radius: 50px;
     min-height: 45px;
     font-weight: 600;
+    border: none;
+}
+
+.stButton > button[kind="primary"] {
+    background-color: #49372F;
+    color: white;
+}
+
+.stButton > button[kind="secondary"] {
+    background-color: #D4A58E;
+    color: #49372F;
 }
 
 .stChatMessage {
@@ -97,7 +110,7 @@ h1, h2, h3, p, label {
 
 
 # ==================================
-# HELPER: DISPLAY ICON
+# DISPLAY FRANKE ICON
 # ==================================
 
 def display_icon(width=110):
@@ -105,6 +118,7 @@ def display_icon(width=110):
     col1, col2, col3 = st.columns([1, 2, 1])
 
     with col2:
+
         st.image(
             "assets/franke_icon.webp",
             width=width
@@ -123,36 +137,41 @@ if st.session_state.page == "welcome":
     display_icon(120)
 
     st.markdown(
-        "<p style='text-align:center;'>"
-        "Your personal learning companion."
-        "</p>",
+        """
+        <p style="
+            text-align:center;
+            color:#49372F;
+            font-size:17px;
+        ">
+            Your personal learning companion.
+        </p>
+        """,
         unsafe_allow_html=True
     )
 
     st.write("")
 
-    # White rectangular panel
     col1, col2, col3 = st.columns([1, 1.5, 1])
 
     with col2:
 
         with st.container(border=True):
 
-            # Login button
             if st.button(
                 "Login",
                 use_container_width=True,
                 type="primary"
             ):
+
                 st.session_state.page = "login"
                 st.rerun()
 
-            # Register button
             if st.button(
                 "Register",
                 use_container_width=True,
                 type="secondary"
             ):
+
                 st.session_state.page = "register"
                 st.rerun()
 
@@ -164,6 +183,7 @@ if st.session_state.page == "welcome":
 elif st.session_state.page == "login":
 
     st.write("")
+
     display_icon(90)
 
     col1, col2, col3 = st.columns([1, 1.5, 1])
@@ -206,11 +226,15 @@ elif st.session_state.page == "login":
                         st.rerun()
 
                     else:
+
                         st.error(
                             "Incorrect username or password."
                         )
 
-            if st.button("← Back", use_container_width=True):
+            if st.button(
+                "← Back",
+                use_container_width=True
+            ):
 
                 st.session_state.page = "welcome"
                 st.rerun()
@@ -223,6 +247,7 @@ elif st.session_state.page == "login":
 elif st.session_state.page == "register":
 
     st.write("")
+
     display_icon(90)
 
     col1, col2, col3 = st.columns([1, 1.5, 1])
@@ -296,7 +321,10 @@ elif st.session_state.page == "register":
                                 "Username may already be taken."
                             )
 
-            if st.button("← Back", use_container_width=True):
+            if st.button(
+                "← Back",
+                use_container_width=True
+            ):
 
                 st.session_state.page = "welcome"
                 st.rerun()
@@ -310,14 +338,16 @@ elif st.session_state.page == "chat":
 
     user_id = st.session_state.user_id
 
-    # Retrieve the correct student's memory
-    memory = get_user_memory(database, user_id)
+    memory = get_user_memory(
+        database,
+        user_id
+    )
 
     if memory is None:
 
         st.error("Account not found.")
 
-        del st.session_state.user_id
+        st.session_state.user_id = None
         st.session_state.page = "welcome"
 
         st.rerun()
@@ -326,23 +356,26 @@ elif st.session_state.page == "chat":
     col1, col2 = st.columns([5, 1])
 
     with col1:
+
         st.title("Franke")
 
     with col2:
 
         if st.button("Logout"):
 
-            del st.session_state.user_id
-
+            st.session_state.user_id = None
             st.session_state.messages = []
             st.session_state.page = "welcome"
 
             st.rerun()
 
-    # Display previous messages
+    st.caption("Your personal learning companion.")
+
+    # Display chat history
     for message in st.session_state.messages:
 
         with st.chat_message(message["role"]):
+
             st.markdown(message["content"])
 
     # Chat input
@@ -354,6 +387,7 @@ elif st.session_state.page == "chat":
         })
 
         with st.chat_message("user"):
+
             st.markdown(prompt)
 
         with st.chat_message("assistant"):
@@ -361,6 +395,9 @@ elif st.session_state.page == "chat":
             with st.spinner("Franke is thinking..."):
 
                 try:
+
+                    # Load teaching system only when needed
+                    from talker import learning_func
 
                     result = learning_func(prompt)
 
@@ -379,7 +416,7 @@ elif st.session_state.page == "chat":
             "content": answer
         })
 
-        # Update this student's memory
+        # Update the current student's memory
         try:
 
             memory = process_message(

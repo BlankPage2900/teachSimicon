@@ -1,17 +1,29 @@
-from llm_client import ask_llm
+
 import json
 import uuid
 import hashlib
 import secrets
-import getpass
-import streamlit as st 
+
+
+# ==================================
+# INPUT CLEANING
+# ==================================
 
 def clean_input(text):
     return text.strip()
 
+
+# ==================================
+# MEMORY EXTRACTION
+# ==================================
+
 def extract_memory(student_message):
 
-    instructions = f"""
+    # Import only when memory extraction is needed.
+    # This prevents login/register from loading scientific datasets.
+    from llm_client import ask_llm
+
+    instructions = """
 You are Franke's memory extraction system.
 
 Analyse the student's message and extract useful information.
@@ -54,19 +66,18 @@ RULES:
 
 Return ONLY valid JSON using this structure:
 
-{{
-    "user_information": {{
+{
+    "user_information": {
         "name": null,
         "knowledge_state": [],
         "interest": [],
         "learning_goal": [],
         "learning_motivation": [],
         "personal_context": []
-    }},
+    },
     "knowledge_feedback": [],
     "clarification": []
-}}
-
+}
 """
 
     response = ask_llm(
@@ -92,37 +103,46 @@ Return ONLY valid JSON using this structure:
         print("CLEANED RESPONSE:", repr(response))
         return None
 
+
+# ==================================
+# MEMORY UPDATE
+# ==================================
+
 def update_memory(memory, extracted):
 
     if not extracted:
         print("No valid memory extracted.")
         return memory
 
-    # 1. Update user information
     user_info = extracted.get("user_information", {})
     stored_info = memory["user_information"]
 
+    # Update user information
     for category, new_items in user_info.items():
 
-        # Name is a single value, not a list
         if category == "name":
+
             if new_items is not None:
                 stored_info["name"] = new_items
+
             continue
 
-        # Other categories are lists
         if category in stored_info and isinstance(new_items, list):
+
             for item in new_items:
+
                 if item not in stored_info[category]:
                     stored_info[category].append(item)
 
-    # 2. Add knowledge feedback
+    # Update knowledge feedback
     for item in extracted.get("knowledge_feedback", []):
+
         if item not in memory["knowledge_feedback"]:
             memory["knowledge_feedback"].append(item)
 
-    # 3. Add clarification records
+    # Update clarification
     for item in extracted.get("clarification", []):
+
         if item not in memory["clarification"]:
             memory["clarification"].append(item)
 
@@ -137,13 +157,17 @@ def process_message(memory, student_message):
         print("Memory extraction failed.")
         return memory
 
-    memory = update_memory(memory, extracted)
+    return update_memory(memory, extracted)
 
-    return memory
+
+# ==================================
+# DATABASE
+# ==================================
 
 def save_memory(database, filename="memory.json"):
 
     with open(filename, "w", encoding="utf-8") as file:
+
         json.dump(
             database,
             file,
@@ -152,14 +176,15 @@ def save_memory(database, filename="memory.json"):
         )
 
 
-
 def load_memory(filename="memory.json"):
 
     try:
+
         with open(filename, "r", encoding="utf-8") as file:
             return json.load(file)
 
     except FileNotFoundError:
+
         print("No memory database found. Creating a new database.")
 
         return {
@@ -167,7 +192,9 @@ def load_memory(filename="memory.json"):
         }
 
 
-
+# ==================================
+# USER ACCOUNT
+# ==================================
 
 def create_user_memory(user_id, username, password_hash):
 
@@ -196,6 +223,8 @@ def create_user_memory(user_id, username, password_hash):
 
 def register_user(database, username, password):
 
+    username = clean_input(username)
+
     # Check whether username already exists
     for user in database["users"].values():
 
@@ -203,10 +232,9 @@ def register_user(database, username, password):
             print("Username already exists.")
             return None
 
-    # Generate a unique user ID
+    # Generate unique user ID
     user_id = "user_" + uuid.uuid4().hex[:12]
 
-    # Create the user's memory
     password_hash = hash_password(password)
 
     user_memory = create_user_memory(
@@ -214,13 +242,17 @@ def register_user(database, username, password):
         username,
         password_hash
     )
-    # Add user to database
+
     database["users"][user_id] = user_memory
 
     print("Registration successful!")
+
     return user_id
 
 
+# ==================================
+# PASSWORD SECURITY
+# ==================================
 
 def hash_password(password):
 
@@ -237,6 +269,7 @@ def hash_password(password):
         "salt": salt.hex(),
         "hash": password_hash.hex()
     }
+
 
 def verify_password(password, stored_password):
 
@@ -255,20 +288,23 @@ def verify_password(password, stored_password):
     )
 
 
-
+# ==================================
+# LOGIN
+# ==================================
 
 def login_user(database, username, password):
 
-    # Find the matching username
+    username = clean_input(username)
+
     for user_id, user_memory in database["users"].items():
 
         if user_memory["username"].casefold() == username.casefold():
 
-            # Verify password
             if verify_password(
                 password,
                 user_memory["password_hash"]
             ):
+
                 print("Login successful!")
                 return user_id
 
@@ -279,16 +315,23 @@ def login_user(database, username, password):
     return None
 
 
+# ==================================
+# GET USER MEMORY
+# ==================================
 
 def get_user_memory(database, user_id):
 
     if user_id not in database["users"]:
+
         print("User not found.")
         return None
 
     return database["users"][user_id]
 
 
+# ==================================
+# TERMINAL TEST
+# ==================================
 
 if __name__ == "__main__":
 
@@ -301,37 +344,52 @@ if __name__ == "__main__":
     choice = input("Choose: ")
 
     username = clean_input(input("Username: "))
-    password = st.text_input("Password", type="password")
+    password = input("Password: ")
 
     if choice == "1":
 
-        user_id = register_user(database, username, password)
+        user_id = register_user(
+            database,
+            username,
+            password
+        )
 
         if user_id is None:
             exit()
 
-        save_memory(database, "memory_test.json")
-
     elif choice == "2":
 
-        user_id = login_user(database, username, password)
+        user_id = login_user(
+            database,
+            username,
+            password
+        )
 
         if user_id is None:
             exit()
 
     else:
+
         print("Invalid choice.")
         exit()
 
-    # Retrieve the selected student's memory
     memory = get_user_memory(database, user_id)
 
     student_message = input("Student: ")
 
-    memory = process_message(memory, student_message)
+    memory = process_message(
+        memory,
+        student_message
+    )
 
-    # Save the entire database
     save_memory(database, "memory_test.json")
 
     print("\nUpdated user memory:")
-    print(json.dumps(memory, indent=4, ensure_ascii=False))
+
+    print(
+        json.dumps(
+            memory,
+            indent=4,
+            ensure_ascii=False
+        )
+    )
