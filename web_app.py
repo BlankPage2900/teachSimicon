@@ -24,11 +24,17 @@ st.set_page_config(
 
 DATABASE_FILE = "memory_test.json"
 
-# Add the actual Franke repository URL here before deployment.
-# Example: GITHUB_REPO_URL = "https://github.com/your-account/your-repository"
+# Configure the actual repository URL before deployment if desired.
+# Example: GITHUB_REPO_URL = "https://github.com/your-org/TeachSemicon"
 GITHUB_REPO_URL = ""
 
 ICON_PATH = Path("assets") / "Icon.png"
+
+TOOL_OPTIONS = [
+    "Automatic",
+    "Generate Graph",
+    "Analyse Data",
+]
 
 
 # ============================================================
@@ -66,22 +72,35 @@ st.markdown(
         --franke-white: #FFFFFF;
         --franke-panel: #F3E5DC;
         --franke-brown: #49372F;
+        --franke-brown-hover: #382923;
         --franke-terracotta: #D4A58E;
+        --franke-terracotta-hover: #C49178;
         --franke-border: #D9C5B9;
     }
 
+    /* 1. Consistent warm beige background across app & top bar */
     html,
     body,
-    [data-testid="stAppViewContainer"],
     .stApp,
-    [data-testid="stHeader"] {
+    [data-testid="stAppViewContainer"],
+    [data-testid="stHeader"],
+    [data-testid="stBottom"] {
         background-color: var(--franke-beige) !important;
+    }
+
+    [data-testid="stHeader"] {
+        display: none;
     }
 
     .block-container {
         max-width: 1120px;
-        padding-top: 6.5rem;
-        padding-bottom: 2.5rem;
+        padding-top: 5.75rem !important;
+        padding-bottom: 3rem !important;
+    }
+
+    /* Wider desktop layout on the chat page */
+    .stApp.franke-chat-active .block-container {
+        max-width: 1320px;
     }
 
     .stApp h1,
@@ -94,6 +113,7 @@ st.markdown(
         color: var(--franke-brown) !important;
     }
 
+    /* 2. Fixed top-left Franke branding & top-right chat actions */
     .st-key-site_header {
         position: fixed;
         top: 0;
@@ -102,83 +122,101 @@ st.markdown(
         z-index: 999;
         width: 100%;
         box-sizing: border-box;
-        padding: 0.55rem max(1rem, calc((100vw - 1120px) / 2));
-        background: var(--franke-beige);
-        border-bottom: 1px solid rgba(73, 55, 47, 0.12);
+        padding: 0.55rem 1.5rem;
+        background-color: var(--franke-beige) !important;
+        border-bottom: 1px solid rgba(73, 55, 47, 0.14);
     }
 
     .st-key-site_header [data-testid="stHorizontalBlock"] {
         align-items: center;
     }
 
-    .st-key-site_header [data-testid="stImage"] {
-        margin-bottom: 0;
+    .franke-brand-lockup {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        white-space: nowrap;
     }
 
-    .st-key-site_header h3 {
+    .franke-brand-title {
         margin: 0;
-        padding: 0;
+        font-size: 1.35rem;
+        font-weight: 700;
+        line-height: 1.2;
         color: var(--franke-brown) !important;
+    }
+
+    .franke-brand-emoji {
+        font-size: 1.4rem;
+        line-height: 1;
     }
 
     .st-key-site_header .stButton > button,
     .st-key-site_header .stLinkButton > a {
-        min-height: 2.4rem;
-        border-radius: 999px;
-        font-weight: 600;
+        min-height: 2.35rem;
+        padding: 0.35rem 0.9rem;
+        border-radius: 999px !important;
+        font-size: 0.9rem;
+        font-weight: 600 !important;
+        white-space: nowrap;
     }
 
+    /* 3. Centered solid white cards for Welcome, Login, and Register */
     .st-key-welcome_outer,
     .st-key-login_outer,
     .st-key-register_outer {
         box-sizing: border-box;
         width: 100%;
-        margin: 1.5rem auto 0;
-        padding: 2rem;
-        background: var(--franke-white) !important;
-        border: 1px solid var(--franke-white) !important;
+        margin: 1.25rem auto 0;
+        padding: 2rem 2.25rem;
+        background-color: var(--franke-white) !important;
+        border: 1px solid var(--franke-border) !important;
         border-radius: 20px !important;
-        box-shadow: 0 4px 16px rgba(73, 55, 47, 0.1) !important;
+        box-shadow: 0 6px 20px rgba(73, 55, 47, 0.1) !important;
     }
 
     .st-key-welcome_outer {
-        max-width: 880px;
+        max-width: 860px;
     }
 
     .st-key-login_outer,
     .st-key-register_outer {
-        max-width: 640px;
+        max-width: 560px;
     }
 
-    .st-key-welcome_inner {
+    .st-key-welcome_actions {
         box-sizing: border-box;
-        padding: 1.25rem;
-        background: var(--franke-panel) !important;
+        padding: 1.2rem;
+        background-color: var(--franke-panel) !important;
         border: 1px solid var(--franke-border) !important;
         border-radius: 16px !important;
     }
 
+    /* Keep form and inputs cleanly inside the white card without extra boxes */
     [data-testid="stForm"] {
-        background: transparent !important;
+        background-color: transparent !important;
         border: none !important;
         padding: 0 !important;
+        margin: 0 !important;
     }
 
-    .stTextInput input,
-    .stNumberInput input,
-    [data-baseweb="select"] > div {
-        background: var(--franke-white) !important;
+    .stTextInput > div > div > input,
+    .stNumberInput > div > div > input {
+        background-color: var(--franke-white) !important;
         color: var(--franke-brown) !important;
+        -webkit-text-fill-color: var(--franke-brown) !important;
         border: 1px solid var(--franke-border) !important;
-        border-radius: 9px !important;
+        border-radius: 10px !important;
     }
 
     .stTextInput input::placeholder,
     .stNumberInput input::placeholder {
-        color: #9B8980 !important;
+        color: #8F7C73 !important;
+        -webkit-text-fill-color: #8F7C73 !important;
         opacity: 1;
     }
 
+    /* Buttons: high-contrast dark brown primary & terracotta secondary */
     .stButton > button,
     .stFormSubmitButton > button,
     .stLinkButton > a {
@@ -186,114 +224,203 @@ st.markdown(
         border-radius: 999px !important;
         font-weight: 600 !important;
         opacity: 1 !important;
-        background: var(--franke-brown) !important;
+        background-color: var(--franke-brown) !important;
         color: var(--franke-white) !important;
         border: 1px solid var(--franke-brown) !important;
+    }
+
+    .stButton > button p,
+    .stFormSubmitButton > button p,
+    .stLinkButton > a p,
+    .stButton > button span,
+    .stFormSubmitButton > button span,
+    .stLinkButton > a span {
+        color: var(--franke-white) !important;
+    }
+
+    .stButton > button:hover,
+    .stFormSubmitButton > button:hover,
+    .stLinkButton > a:hover,
+    .stButton > button:focus,
+    .stFormSubmitButton > button:focus,
+    .stLinkButton > a:focus {
+        background-color: var(--franke-brown-hover) !important;
+        border-color: var(--franke-brown-hover) !important;
+        color: var(--franke-white) !important;
+    }
+
+    .stButton > button:disabled,
+    .stLinkButton > a[aria-disabled="true"] {
+        background-color: #B9A79D !important;
+        border-color: #B9A79D !important;
+        color: var(--franke-white) !important;
+        opacity: 0.85 !important;
     }
 
     .stButton > button[kind="secondary"],
     .stFormSubmitButton > button[kind="secondary"],
     [data-testid="stBaseButton-secondary"] {
-        background: var(--franke-terracotta) !important;
+        background-color: var(--franke-terracotta) !important;
         color: var(--franke-brown) !important;
         border: 1px solid var(--franke-terracotta) !important;
     }
 
-    .stButton > button:hover,
-    .stFormSubmitButton > button:hover,
-    .stLinkButton > a:hover {
-        background: #3D2D27 !important;
-        border-color: #3D2D27 !important;
-        color: var(--franke-white) !important;
+    .stButton > button[kind="secondary"] p,
+    .stFormSubmitButton > button[kind="secondary"] p,
+    [data-testid="stBaseButton-secondary"] p {
+        color: var(--franke-brown) !important;
     }
 
     .stButton > button[kind="secondary"]:hover,
     .stFormSubmitButton > button[kind="secondary"]:hover,
     [data-testid="stBaseButton-secondary"]:hover {
-        background: #C9957C !important;
-        border-color: #C9957C !important;
+        background-color: var(--franke-terracotta-hover) !important;
+        border-color: var(--franke-terracotta-hover) !important;
         color: var(--franke-brown) !important;
     }
 
-    [data-testid="stChatMessage"] {
-        background: var(--franke-white) !important;
-        border-radius: 18px !important;
-        padding: 0.8rem 1rem !important;
-        margin-bottom: 0.7rem !important;
-        max-width: 86%;
+    /* 4. Chat message bubbles: Franke left (white), Student right (terracotta) */
+    .franke-chat-stream {
+        width: 100%;
+        margin-top: 0.5rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .franke-empty-chat {
+        margin: 1rem 0 1.5rem;
+        padding: 1.5rem 1.75rem;
+        background-color: var(--franke-white) !important;
+        border: 1px solid var(--franke-border) !important;
+        border-radius: 18px;
+    }
+
+    [class*="st-key-message_"] {
+        width: 100%;
     }
 
     [class*="st-key-message_assistant_"] [data-testid="stChatMessage"] {
-        margin-right: auto !important;
-        margin-left: 0 !important;
+        background-color: var(--franke-white) !important;
+        border: 1px solid var(--franke-border) !important;
+        border-radius: 18px !important;
+        padding: 0.85rem 1.1rem !important;
+        margin: 0 auto 0.8rem 0 !important;
+        max-width: 78%;
     }
 
     [class*="st-key-message_user_"] [data-testid="stChatMessage"] {
-        margin-left: auto !important;
-        margin-right: 0 !important;
-        background: var(--franke-terracotta) !important;
-        flex-direction: row-reverse !important;
+        background-color: var(--franke-terracotta) !important;
+        border: 1px solid #C6937A !important;
+        border-radius: 18px !important;
+        padding: 0.85rem 1.1rem !important;
+        margin: 0 0 0.8rem auto !important;
+        max-width: 78%;
     }
 
     [data-testid="stChatMessage"] p,
-    [data-testid="stChatMessage"] li {
+    [data-testid="stChatMessage"] li,
+    [data-testid="stChatMessage"] span,
+    [data-testid="stChatMessage"] code {
         color: var(--franke-brown) !important;
     }
 
+    /* 5. Chat composer at the bottom: input left, tool dropdown middle, send right */
     .st-key-message_composer {
         box-sizing: border-box;
-        background: var(--franke-white) !important;
+        width: 100%;
+        margin-top: 0.75rem;
+        background-color: var(--franke-white) !important;
         border: 1px solid var(--franke-border) !important;
         border-radius: 18px !important;
-        padding: 0.65rem 0.8rem 0.2rem;
-        box-shadow: 0 3px 12px rgba(73, 55, 47, 0.06);
+        padding: 0.8rem 0.9rem 0.45rem;
+        box-shadow: 0 4px 14px rgba(73, 55, 47, 0.08);
     }
 
     .st-key-message_composer [data-testid="stHorizontalBlock"] {
-        align-items: end;
+        align-items: center;
+        gap: 0.6rem;
     }
 
-    .st-key-message_composer .stTextInput input,
+    .st-key-message_composer .stTextInput > div > div > input {
+        min-height: 2.85rem;
+        border-radius: 12px !important;
+    }
+
     .st-key-message_composer [data-baseweb="select"] > div {
-        border-radius: 12px !important;
-        min-height: 2.7rem;
-    }
-
-    .st-key-message_composer .stTextInput input {
+        min-height: 2.85rem;
+        background-color: var(--franke-white) !important;
+        color: var(--franke-brown) !important;
         border: 1px solid var(--franke-border) !important;
+        border-radius: 12px !important;
     }
 
-    .st-key-message_composer .stFormSubmitButton button {
-        min-width: 2.8rem;
-        min-height: 2.7rem;
+    .st-key-message_composer [data-baseweb="select"] span,
+    .st-key-message_composer [data-baseweb="select"] svg {
+        color: var(--franke-brown) !important;
+        fill: var(--franke-brown) !important;
+    }
+
+    /* Popover menu for tool selector */
+    [data-baseweb="popover"] ul,
+    [data-baseweb="popover"] li {
+        background-color: var(--franke-white) !important;
+        color: var(--franke-brown) !important;
+    }
+
+    [data-baseweb="popover"] li:hover {
+        background-color: var(--franke-panel) !important;
+    }
+
+    /* Send button: solid dark brown #49372F with crisp white text */
+    .st-key-message_composer .stFormSubmitButton > button {
+        min-width: 5.2rem;
+        min-height: 2.85rem;
         border-radius: 12px !important;
+        background-color: #49372F !important;
+        color: #FFFFFF !important;
+        border: 1px solid #49372F !important;
+    }
+
+    .st-key-message_composer .stFormSubmitButton > button p,
+    .st-key-message_composer .stFormSubmitButton > button span {
+        color: #FFFFFF !important;
+    }
+
+    .st-key-message_composer .stFormSubmitButton > button:hover,
+    .st-key-message_composer .stFormSubmitButton > button:focus {
+        background-color: #382923 !important;
+        border-color: #382923 !important;
+        color: #FFFFFF !important;
     }
 
     .stAlert {
         border-radius: 12px !important;
     }
 
-    @media (max-width: 700px) {
+    @media (max-width: 768px) {
         .block-container {
-            padding-top: 5.5rem;
-            padding-left: 1rem;
-            padding-right: 1rem;
+            padding-top: 5.5rem !important;
+            padding-left: 1rem !important;
+            padding-right: 1rem !important;
         }
 
         .st-key-site_header {
-            padding-left: 0.8rem;
-            padding-right: 0.8rem;
+            padding: 0.5rem 0.9rem;
         }
 
         .st-key-welcome_outer,
         .st-key-login_outer,
         .st-key-register_outer {
-            padding: 1.25rem;
-            margin-top: 1rem;
+            padding: 1.35rem;
+            margin-top: 0.75rem;
         }
 
-        [data-testid="stChatMessage"] {
-            max-width: 96%;
+        [class*="st-key-message_assistant_"] [data-testid="stChatMessage"],
+        [class*="st-key-message_user_"] [data-testid="stChatMessage"] {
+            max-width: 94%;
+        }
+
+        .st-key-message_composer .stFormSubmitButton > button {
+            min-width: 100%;
         }
     }
     </style>
@@ -303,35 +430,48 @@ st.markdown(
 
 
 # ============================================================
-# HEADER
+# HELPER RENDERERS
 # ============================================================
 
+def render_brand_lockup(icon_width=36, is_header=False):
+    """Render Franke's icon and name without wrapping or overlapping."""
+
+    if ICON_PATH.exists():
+        st.image(str(ICON_PATH), width=icon_width)
+    else:
+        st.markdown("<span class='franke-brand-emoji'>🔬</span>", unsafe_allow_html=True)
+
+    title_cls = "franke-brand-title" if is_header else "franke-brand-title"
+    st.markdown(f"<span class='{title_cls}'>Franke</span>", unsafe_allow_html=True)
+
+
 def render_header(show_chat_actions=False):
-    """Render the fixed Franke brand header on every page."""
+    """Render the fixed Franke brand header across all pages."""
 
     with st.container(key="site_header"):
-        brand_col, spacer_col, github_col, logout_col = st.columns(
-            [3.2, 5.0, 1.2, 1.2],
-            vertical_alignment="center",
-        )
+        if show_chat_actions:
+            brand_col, spacer_col, github_col, logout_col = st.columns(
+                [3.0, 5.2, 1.3, 1.3],
+                vertical_alignment="center",
+            )
+        else:
+            brand_col, spacer_col = st.columns(
+                [4.0, 8.0],
+                vertical_alignment="center",
+            )
 
         with brand_col:
-            icon_col, name_col = st.columns([0.55, 2.4], vertical_alignment="center")
-
-            with icon_col:
+            icon_slot, name_slot = st.columns([0.45, 2.55], vertical_alignment="center")
+            with icon_slot:
                 if ICON_PATH.exists():
-                    st.image(str(ICON_PATH), width=38)
+                    st.image(str(ICON_PATH), width=36)
                 else:
-                    st.markdown("🔬")
-
-            with name_col:
-                st.markdown(
-                    "<h3 style='margin:0; padding-top:4px;'>Franke</h3>",
-                    unsafe_allow_html=True,
-                )
+                    st.markdown("<span class='franke-brand-emoji'>🔬</span>", unsafe_allow_html=True)
+            with name_slot:
+                st.markdown("<div class='franke-brand-title'>Franke</div>", unsafe_allow_html=True)
 
         with spacer_col:
-            st.write("")
+            st.empty()
 
         if show_chat_actions:
             with github_col:
@@ -346,23 +486,20 @@ def render_header(show_chat_actions=False):
                         "GitHub",
                         disabled=True,
                         use_container_width=True,
-                        help="Add the Franke repository URL to GITHUB_REPO_URL.",
+                        key="header_github_disabled",
+                        help="Set GITHUB_REPO_URL at the top of web_app.py to enable the repository link.",
                     )
 
             with logout_col:
-                if st.button("Logout", use_container_width=True):
+                if st.button("Logout", use_container_width=True, key="header_logout"):
                     st.session_state.user_id = None
                     st.session_state.messages = []
                     st.session_state.page = "welcome"
                     st.rerun()
 
 
-# ============================================================
-# MESSAGE DISPLAY
-# ============================================================
-
 def render_message(message, index):
-    """Render one chat message with the correct avatar and alignment."""
+    """Render one chat message with Franke on the left and the student on the right."""
 
     role = message.get("role", "assistant")
     content = message.get("content", "")
@@ -371,19 +508,49 @@ def render_message(message, index):
         role = "assistant"
 
     container_key = f"message_{role}_{index}"
+    avatar = (str(ICON_PATH) if ICON_PATH.exists() else "🔬") if role == "assistant" else "👤"
 
     with st.container(key=container_key):
-        if role == "assistant":
-            avatar = str(ICON_PATH) if ICON_PATH.exists() else "🔬"
-        else:
-            avatar = "👤"
-
         with st.chat_message(role, avatar=avatar):
             st.markdown(content)
 
 
 # ============================================================
-# HEADER IS SHARED BY ALL PAGES
+# SYNC BODY CLASS FOR PAGE-SPECIFIC LAYOUT
+# ============================================================
+
+if st.session_state.page == "chat":
+    st.markdown(
+        """
+        <script>
+        (function() {
+            const appEl = window.parent.document.querySelector('.stApp') || document.querySelector('.stApp');
+            if (appEl) {
+                appEl.classList.add('franke-chat-active');
+            }
+        })();
+        </script>
+        """,
+        unsafe_allow_html=True,
+    )
+else:
+    st.markdown(
+        """
+        <script>
+        (function() {
+            const appEl = window.parent.document.querySelector('.stApp') || document.querySelector('.stApp');
+            if (appEl) {
+                appEl.classList.remove('franke-chat-active');
+            }
+        })();
+        </script>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+# ============================================================
+# SHARED HEADER
 # ============================================================
 
 render_header(show_chat_actions=(st.session_state.page == "chat"))
@@ -396,7 +563,6 @@ render_header(show_chat_actions=(st.session_state.page == "chat"))
 if st.session_state.page == "welcome":
 
     with st.container(key="welcome_outer"):
-
         icon_col, text_col = st.columns(
             [1, 2.5],
             vertical_alignment="center",
@@ -404,7 +570,7 @@ if st.session_state.page == "welcome":
 
         with icon_col:
             if ICON_PATH.exists():
-                st.image(str(ICON_PATH), width=145)
+                st.image(str(ICON_PATH), width=140)
             else:
                 st.markdown("## 🔬")
 
@@ -417,7 +583,7 @@ if st.session_state.page == "welcome":
 
         st.write("")
 
-        with st.container(key="welcome_inner"):
+        with st.container(key="welcome_actions"):
             if st.button(
                 "Login",
                 type="primary",
@@ -450,11 +616,7 @@ elif st.session_state.page == "login":
         with st.form("login_form"):
             username = st.text_input("Username")
             password = st.text_input("Password", type="password")
-
-            submitted = st.form_submit_button(
-                "Login",
-                use_container_width=True,
-            )
+            submitted = st.form_submit_button("Login", use_container_width=True)
 
         if submitted:
             user_id = login_user(
@@ -471,7 +633,7 @@ elif st.session_state.page == "login":
             else:
                 st.error("Incorrect username or password.")
 
-        if st.button("← Back", use_container_width=True):
+        if st.button("← Back", use_container_width=True, key="login_back"):
             st.session_state.page = "welcome"
             st.rerun()
 
@@ -489,35 +651,25 @@ elif st.session_state.page == "register":
         with st.form("register_form"):
             username = st.text_input("Username")
             password = st.text_input("Password", type="password")
-            confirm_password = st.text_input(
-                "Confirm password",
-                type="password",
-            )
-
-            submitted = st.form_submit_button(
-                "Create account",
-                use_container_width=True,
-            )
+            confirm_password = st.text_input("Confirm password", type="password")
+            submitted = st.form_submit_button("Create account", use_container_width=True)
 
         if submitted:
-            username = username.strip()
+            clean_username = username.strip()
 
-            if not username or not password or not confirm_password:
+            if not clean_username or not password or not confirm_password:
                 st.error("Please fill in all fields.")
-
             elif password != confirm_password:
                 st.error("Passwords do not match.")
-
             else:
                 user_id = register_user(
                     database,
-                    username,
+                    clean_username,
                     password,
                 )
 
                 if user_id:
                     save_memory(database, DATABASE_FILE)
-
                     st.session_state.user_id = user_id
                     st.session_state.messages = []
                     st.session_state.page = "chat"
@@ -525,7 +677,7 @@ elif st.session_state.page == "register":
                 else:
                     st.error("Username may already be taken.")
 
-        if st.button("← Back", use_container_width=True):
+        if st.button("← Back", use_container_width=True, key="register_back"):
             st.session_state.page = "welcome"
             st.rerun()
 
@@ -548,19 +700,29 @@ elif st.session_state.page == "chat":
 
     st.caption("Your personal learning companion.")
 
-    # Existing conversation
-    for index, message in enumerate(st.session_state.messages):
-        render_message(message, index)
+    # Conversation stream (empty state stays clean without forcing chat bubbles to the top)
+    with st.container():
+        if st.session_state.messages:
+            for index, message in enumerate(st.session_state.messages):
+                render_message(message, index)
+        else:
+            st.markdown(
+                "<div class='franke-empty-chat'>"
+                "<p style='margin:0 0 0.35rem 0; font-weight:600;'>No messages yet.</p>"
+                "<p style='margin:0; font-size:0.95rem;'>"
+                "Ask a semiconductor question below to start your session with Franke."
+                "</p>"
+                "</div>",
+                unsafe_allow_html=True,
+            )
 
-    # The dropdown is a UI-level intent selector.
-    # "Generate Graph" and "Analyse Data" are currently intent labels:
-    # their dedicated function routing must be connected in talker.py
-    # before they can trigger separate scientific tools.
+    # Composer positioned at the bottom of the chat flow:
+    # text input on the left, tool selector in the middle/right, send button on the right.
     with st.container(key="message_composer"):
         with st.form("message_form", clear_on_submit=True):
             input_col, tool_col, send_col = st.columns(
-                [6.4, 2.0, 0.8],
-                vertical_alignment="bottom",
+                [6.4, 2.1, 1.1],
+                vertical_alignment="center",
             )
 
             with input_col:
@@ -572,19 +734,15 @@ elif st.session_state.page == "chat":
 
             with tool_col:
                 selected_tool = st.selectbox(
-                    "Choose a tool",
-                    options=[
-                        "Automatic",
-                        "Generate Graph",
-                        "Analyse Data",
-                    ],
+                    "Tool selector",
+                    options=TOOL_OPTIONS,
                     index=0,
                     label_visibility="collapsed",
                 )
 
             with send_col:
                 submitted = st.form_submit_button(
-                    "➤",
+                    "Send",
                     use_container_width=True,
                 )
 
@@ -592,7 +750,7 @@ elif st.session_state.page == "chat":
 
         clean_prompt = prompt.strip()
 
-        # Keep the student's original message for memory extraction.
+        # Store the student's original message in chat history and memory.
         st.session_state.messages.append(
             {
                 "role": "user",
@@ -600,9 +758,9 @@ elif st.session_state.page == "chat":
             }
         )
 
-        # Tell the existing teaching function which response intent
-        # the student selected. Dedicated graph/data execution is a
-        # separate integration task and is not falsely simulated here.
+        # Note: "Generate Graph" and "Analyse Data" currently pass the selected
+        # intent label to learning_func(request_for_franke) because separate
+        # graph/data execution functions are not yet wired into talker.py.
         if selected_tool == "Automatic":
             request_for_franke = clean_prompt
         else:
@@ -613,8 +771,6 @@ elif st.session_state.page == "chat":
 
         with st.spinner("Franke is thinking..."):
             try:
-                # Keep the scientific/LLM modules lazy-loaded so login
-                # and registration do not load the full teaching system.
                 from talker import learning_func
 
                 result = learning_func(request_for_franke)
@@ -641,7 +797,6 @@ elif st.session_state.page == "chat":
             }
         )
 
-        # Update only the student's original message in their memory.
         try:
             memory = process_message(memory, clean_prompt)
             save_memory(database, DATABASE_FILE)
