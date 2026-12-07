@@ -1,4 +1,4 @@
-Material,Formula,Crystal_Structure,Valley,Eg_0_eV,Alpha_eV_per_K,Beta_K,Temperature_Model,Eg0_Source,Alpha_Beta_Source,Notes
+Material,formula,Crystal_Structure,Valley,Eg_0_eV,Alpha_eV_per_K,Beta_K,Temperature_Model,Eg0_Source,Alpha_Beta_Source,Notes
 AlN,AlN,Zinc blende,Gamma,4.9,0.000593,600.0,Varshni,Vurgaftman_2001,Vurgaftman_2001,
 AlN,AlN,Zinc blende,L,9.3,0.000593,600.0,Varshni,Vurgaftman_2001,Vurgaftman_2001,
 AlN,AlN,Zinc blende,X,6.0,0.000593,600.0,Varshni,Vurgaftman_2001,Vurgaftman_2001,

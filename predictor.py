@@ -1,10 +1,16 @@
-from sklearn.ensemble import RandomForestRegressor as RF
+
+from sklearn.ensemble import (
+    RandomForestRegressor ,
+    HistGradientBoostingRegressor
+)
+from sklearn.neural_network import MLPRegressor
+from sklearn.preprocessing import StandardScaler
 from sklearn.dummy import DummyRegressor
 from sklearn.model_selection import train_test_split as tts
 from sklearn.metrics import mean_absolute_error as mae
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
-from data_loader import com_df, num_cols, text_cols
+from data_loader import com_df, num_cols
 from pathlib import Path
 import pandas as pd
 
@@ -40,58 +46,132 @@ def predict_bandgap_varshni(
     #return band_gap
 
 
-def predict_bandgap_ml():
-    """
-    Train and evaluate a Random Forest model to predict
-    semiconductor experimental band-gap values.
 
-    Args:
-        com_df: Semiconductor material DataFrame.
+def predict_bandgap_ml():
+
+    """
+    Train and compare three regression models
+    for semiconductor band-gap prediction.
+
+    Models:
+        1. Random Forest
+        2. HistGradientBoosting
+        3. MLP Neural Network
 
     Returns:
-        A dictionary containing:
-        - rows_used: Number of rows used.
-        - model_mae: Random Forest model MAE.
-        - baseline_mae: DummyRegressor baseline MAE.
+        Dictionary containing model evaluation results.
     """
 
-    # Remove rows without a target value
+    # Prepare dataset
     data = com_df.dropna(subset=["expt_gap"])
 
     X = data[num_cols]
     y = data["expt_gap"]
 
-    # Separate train and validation data
+    # Split dataset
     X_train, X_valid, y_train, y_valid = tts(
-        X,
-        y,
+        X, y,
         test_size=0.3,
         random_state=0
     )
 
-    # Build model pipeline
-    model_i = Pipeline(steps=[
+    # Model 1: Random Forest
+    def prediction_rf():
+
+        model = Pipeline([
+            ("imputer", SimpleImputer(strategy="median")),
+            ("regressor", RandomForestRegressor(
+                n_estimators=1000,
+                random_state=4,
+                n_jobs=-1
+            ))
+        ])
+
+        model.fit(X_train, y_train)
+
+        return mae(
+            y_valid, model.predict(X_valid)
+        )
+
+    # Model 2: HistGradientBoosting
+    def prediction_hgb():
+
+        model = Pipeline([
+            ("imputer", SimpleImputer(strategy="median")),
+            ("regressor", HistGradientBoostingRegressor(
+                max_iter=200,
+                random_state=4
+            ))
+        ])
+
+        model.fit(X_train, y_train)
+
+        return mae(
+            y_valid, model.predict(X_valid)
+        )
+
+    # Model 3: Neural Network
+    def prediction_mlp():
+
+        model = Pipeline([
+            ("imputer", SimpleImputer(strategy="median")),
+            ("scaler", StandardScaler()),
+            ("regressor", MLPRegressor(
+                hidden_layer_sizes=(128, 64),
+                max_iter=1000,
+                early_stopping=True,
+                random_state=4
+            ))
+        ])
+
+        model.fit(X_train, y_train)
+
+        return mae(
+            y_valid, model.predict(X_valid)
+        )
+
+    # Baseline
+    baseline = Pipeline([
         ("imputer", SimpleImputer(strategy="median")),
-        ("forest", RF(
-            n_estimators=1000,
-            random_state=4
-        ))
+        ("regressor", DummyRegressor(strategy="mean"))
     ])
 
-    # Train model
-    model_i.fit(X_train, y_train)
-
-    # Evaluate model
-    model_mae = mae(y_valid, model_i.predict(X_valid))
-
-    # Baseline comparison
-    baseline = DummyRegressor(strategy="mean")
     baseline.fit(X_train, y_train)
 
-    baseline_mae = mae(y_valid, baseline.predict(X_valid))
+    baseline_mae = mae(
+        y_valid, baseline.predict(X_valid)
+    )
+
+    # Compare models
+    results = {
+        "Random Forest": prediction_rf(),
+        "HistGradientBoosting": prediction_hgb(),
+        "MLP Neural Network": prediction_mlp(),
+        "Baseline": baseline_mae
+    }
 
     return {
         "rows_used": len(data),
-        "model_mae": model_mae,
-        "baseline_mae": baseline_mae
+        "results": results,
+        "best_model": min(
+            results,
+            key=lambda name: results[name]
+            if name != "Baseline" else float("inf")
+        )
     }
+#try:
+    result = predict_bandgap_ml()
+
+    print("\n========== ML PREDICTOR TEST ==========")
+    print("Rows used:", result["rows_used"])
+
+    print("\nModel comparison:")
+
+    for model, score in result["results"].items():
+        print(f"{model}: {score:.4f} eV")
+
+    print("\nBest model:", result["best_model"])
+
+#$except Exception as e:
+    print("\nTEST FAILED")
+    print(type(e).__name__, e)
