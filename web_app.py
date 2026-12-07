@@ -1,4 +1,3 @@
-
 import streamlit as st
 
 from memorizer import (
@@ -7,7 +6,7 @@ from memorizer import (
     register_user,
     login_user,
     get_user_memory,
-    process_message
+    process_message,
 )
 
 
@@ -18,7 +17,7 @@ from memorizer import (
 st.set_page_config(
     page_title="Franke",
     page_icon="🔬",
-    layout="wide"
+    layout="wide",
 )
 
 DATABASE_FILE = "memory_test.json"
@@ -49,114 +48,150 @@ database = load_memory(DATABASE_FILE)
 # CUSTOM DESIGN
 # ==================================
 
-st.markdown("""
-<style>
+st.markdown(
+    """
+    <style>
+    /* Page background */
+    .stApp,
+    [data-testid="stAppViewContainer"],
+    [data-testid="stHeader"] {
+        background-color: #E8CDBB !important;
+    }
 
-/* Main background */
-.stApp,
-[data-testid="stAppViewContainer"] {
-    background-color: #E8CDBB !important;
-}
+    /* Main content width and spacing */
+    .block-container {
+        max-width: 850px;
+        padding-top: 3rem;
+        padding-bottom: 3rem;
+    }
 
-/* Header */
-[data-testid="stHeader"] {
-    background-color: #E8CDBB !important;
-}
+    /* General text */
+    .stApp h1,
+    .stApp h2,
+    .stApp h3,
+    .stApp p,
+    .stApp label,
+    .stApp .stCaption {
+        color: #49372F !important;
+    }
 
-/* Main content width */
-.block-container {
-    max-width: 850px;
-    padding-top: 3rem;
-}
+    /* Outer welcome rectangle */
+    .st-key-welcome_outer [data-testid="stVerticalBlockBorderWrapper"] {
+        background-color: #FFFFFF !important;
+        border: 1px solid #FFFFFF !important;
+        border-radius: 22px !important;
+        padding: 2rem !important;
+    }
 
-/* General text */
-.stApp h1,
-.stApp h2,
-.stApp h3,
-.stApp p,
-.stApp label,
-.stApp .stCaption {
-    color: #49372F !important;
-}
+    /* Inner welcome rectangle behind the buttons */
+    .st-key-welcome_inner [data-testid="stVerticalBlockBorderWrapper"] {
+        background-color: #F3E5DC !important;
+        border: 1px solid #F3E5DC !important;
+        border-radius: 16px !important;
+        padding: 1.25rem !important;
+    }
 
-/* Login and registration panels */
-[data-testid="stVerticalBlockBorderWrapper"],
-[data-testid="stForm"] {
-    background-color: #FFF9F4 !important;
-    border-radius: 18px;
-    border-color: #FFF9F4 !important;
-}
+    /* Login and registration forms */
+    [data-testid="stForm"],
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        border-radius: 16px;
+    }
 
-/* Input fields */
-.stTextInput input {
-    background-color: #FFFFFF !important;
-    color: #49372F !important;
-    border: 1px solid #D9C5B9 !important;
-    border-radius: 8px;
-}
+    /* Input fields */
+    .stTextInput input {
+        background-color: #FFFFFF !important;
+        color: #49372F !important;
+        border: 1px solid #D9C5B9 !important;
+        border-radius: 8px !important;
+    }
 
-/* Input placeholder */
-.stTextInput input::placeholder {
-    color: #9B8980 !important;
-}
+    .stTextInput input::placeholder {
+        color: #9B8980 !important;
+    }
 
-/* Buttons */
-.stButton > button,
-.stFormSubmitButton > button {
-    border-radius: 50px;
-    min-height: 45px;
-    font-weight: 600;
-}
+    /* Shared button shape */
+    .stButton > button,
+    .stFormSubmitButton > button,
+    [data-testid="stBaseButton-primary"],
+    [data-testid="stBaseButton-secondary"] {
+        border-radius: 50px !important;
+        min-height: 45px !important;
+        font-weight: 600 !important;
+        opacity: 1 !important;
+    }
 
-/* Primary button */
-.stButton > button[kind="primary"],
-.stFormSubmitButton > button {
-    background-color: #49372F !important;
-    color: #FFFFFF !important;
-    border: none !important;
-}
+    /* Primary buttons: dark brown background, white text */
+    .stButton > button[kind="primary"],
+    .stFormSubmitButton > button,
+    [data-testid="stBaseButton-primary"] {
+        background-color: #49372F !important;
+        color: #FFFFFF !important;
+        border: 1px solid #49372F !important;
+    }
 
-/* Secondary button */
-.stButton > button[kind="secondary"] {
-    background-color: #D4A58E !important;
-    color: #49372F !important;
-    border: none !important;
-}
+    .stButton > button[kind="primary"] *,
+    .stFormSubmitButton > button *,
+    [data-testid="stBaseButton-primary"] * {
+        color: #FFFFFF !important;
+    }
 
-/* Chat messages */
-.stChatMessage {
-    background-color: #FFF9F4 !important;
-    border-radius: 15px;
-}
+    /* Secondary buttons: terracotta background, dark brown text */
+    .stButton > button[kind="secondary"],
+    [data-testid="stBaseButton-secondary"] {
+        background-color: #D4A58E !important;
+        color: #49372F !important;
+        border: 1px solid #D4A58E !important;
+    }
 
-/* Chat input */
-.stChatInput textarea {
-    background-color: #FFF9F4 !important;
-    color: #49372F !important;
-}
+    .stButton > button[kind="secondary"] *,
+    [data-testid="stBaseButton-secondary"] * {
+        color: #49372F !important;
+    }
 
-/* Error and warning text */
-.stAlert {
-    border-radius: 10px;
-}
+    /* Keep button colours stable when hovered or focused */
+    .stButton > button[kind="primary"]:hover,
+    .stFormSubmitButton > button:hover,
+    [data-testid="stBaseButton-primary"]:hover {
+        background-color: #3D2D27 !important;
+        color: #FFFFFF !important;
+        border-color: #3D2D27 !important;
+    }
 
-</style>
-""", unsafe_allow_html=True)
+    .stButton > button[kind="secondary"]:hover,
+    [data-testid="stBaseButton-secondary"]:hover {
+        background-color: #C9957C !important;
+        color: #49372F !important;
+        border-color: #C9957C !important;
+    }
+
+    /* Chat messages and chat input */
+    .stChatMessage {
+        background-color: #FFF9F4 !important;
+        border-radius: 15px !important;
+    }
+
+    .stChatInput textarea {
+        background-color: #FFF9F4 !important;
+        color: #49372F !important;
+    }
+
+    .stAlert {
+        border-radius: 10px !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 
 # ==================================
 # HELPER: DISPLAY ICON
 # ==================================
 
-def display_icon(width=110):
-
-    col1, col2, col3 = st.columns([1, 2, 1])
-
-    with col2:
-        st.image(
-            "assets/Icon.png",
-            width=width
-        )
+def display_icon(width=90):
+    icon_col, empty_col = st.columns([1, 3])
+    with icon_col:
+        st.image("assets/Icon.png", width=width)
 
 
 # ==================================
@@ -168,54 +203,46 @@ if st.session_state.page == "welcome":
     st.write("")
     st.write("")
 
-    # Logo and introduction
-    col1, col2, col3 = st.columns([1, 2.5, 1])
+    # Keep the complete welcome design inside one large white rectangle.
+    outer_left, outer_center, outer_right = st.columns([1, 3, 1])
 
-    with col2:
+    with outer_center:
+        with st.container(border=True, key="welcome_outer"):
 
-        icon_col, text_col = st.columns([1, 2.5])
+            # Icon on the LEFT; Franke and its tagline on the RIGHT.
+            icon_col, text_col = st.columns([1, 2.5], vertical_alignment="center")
 
-        with icon_col:
-            st.image(
-                "assets/Icon.png",
-                width=110
-            )
+            with icon_col:
+                st.image("assets/Icon.png", width=145)
 
-        with text_col:
+            with text_col:
+                st.title("Franke")
+                st.markdown(
+                    "Your best companion on your journey  \n"
+                    "into the world of semiconductors."
+                )
 
             st.write("")
-            st.title("Franke")
 
-            st.markdown(
-                "Your best companion on your journey  \n"
-                "into the world of semiconductors."
-            )
+            # A differently coloured inner rectangle behind both buttons.
+            with st.container(border=True, key="welcome_inner"):
+                if st.button(
+                    "Login",
+                    use_container_width=True,
+                    type="primary",
+                    key="welcome_login",
+                ):
+                    st.session_state.page = "login"
+                    st.rerun()
 
-    st.write("")
-    st.write("")
-
-    # Login and Register panel
-    col1, col2, col3 = st.columns([1, 1.5, 1])
-
-    with col2:
-
-        with st.container(border=True):
-
-            if st.button(
-                "Login",
-                use_container_width=True,
-                type="primary"
-            ):
-                st.session_state.page = "login"
-                st.rerun()
-
-            if st.button(
-                "Register",
-                use_container_width=True,
-                type="secondary"
-            ):
-                st.session_state.page = "register"
-                st.rerun()
+                if st.button(
+                    "Register",
+                    use_container_width=True,
+                    type="secondary",
+                    key="welcome_register",
+                ):
+                    st.session_state.page = "register"
+                    st.rerun()
 
 
 # ==================================
@@ -227,55 +254,39 @@ elif st.session_state.page == "login":
     st.write("")
     display_icon(90)
 
-    col1, col2, col3 = st.columns([1, 1.5, 1])
+    left_col, center_col, right_col = st.columns([1, 1.5, 1])
 
-    with col2:
-
+    with center_col:
         with st.container(border=True):
 
             st.title("Login")
             st.caption("Welcome back to Franke.")
 
             with st.form("login_form"):
-
                 username = st.text_input("Username")
-
-                password = st.text_input(
-                    "Password",
-                    type="password"
-                )
+                password = st.text_input("Password", type="password")
 
                 submitted = st.form_submit_button(
                     "Login",
-                    use_container_width=True
+                    use_container_width=True,
                 )
 
                 if submitted:
-
                     user_id = login_user(
                         database,
                         username.strip(),
-                        password
+                        password,
                     )
 
                     if user_id:
-
                         st.session_state.user_id = user_id
                         st.session_state.messages = []
                         st.session_state.page = "chat"
-
                         st.rerun()
-
                     else:
+                        st.error("Incorrect username or password.")
 
-                        st.error(
-                            "Incorrect username or password."
-                        )
-
-            if st.button(
-                "← Back",
-                use_container_width=True
-            ):
+            if st.button("← Back", use_container_width=True):
                 st.session_state.page = "welcome"
                 st.rerun()
 
@@ -289,81 +300,54 @@ elif st.session_state.page == "register":
     st.write("")
     display_icon(90)
 
-    col1, col2, col3 = st.columns([1, 1.5, 1])
+    left_col, center_col, right_col = st.columns([1, 1.5, 1])
 
-    with col2:
-
+    with center_col:
         with st.container(border=True):
 
             st.title("Create your account")
             st.caption("Start your learning journey.")
 
             with st.form("register_form"):
-
                 username = st.text_input("Username")
-
-                password = st.text_input(
-                    "Password",
-                    type="password"
-                )
-
+                password = st.text_input("Password", type="password")
                 confirm_password = st.text_input(
                     "Confirm password",
-                    type="password"
+                    type="password",
                 )
 
                 submitted = st.form_submit_button(
                     "Create account",
-                    use_container_width=True
+                    use_container_width=True,
                 )
 
                 if submitted:
-
                     username = username.strip()
 
                     if not username or not password:
-
-                        st.error(
-                            "Please fill in all fields."
-                        )
+                        st.error("Please fill in all fields.")
 
                     elif password != confirm_password:
-
-                        st.error(
-                            "Passwords do not match."
-                        )
+                        st.error("Passwords do not match.")
 
                     else:
-
                         user_id = register_user(
                             database,
                             username,
-                            password
+                            password,
                         )
 
                         if user_id:
-
-                            save_memory(
-                                database,
-                                DATABASE_FILE
-                            )
+                            save_memory(database, DATABASE_FILE)
 
                             st.session_state.user_id = user_id
                             st.session_state.messages = []
                             st.session_state.page = "chat"
-
                             st.rerun()
-
                         else:
+                            st.error("Username may already be taken.")
 
-                            st.error(
-                                "Username may already be taken."
-                            )
-
-            if st.button(
-                "← Back",
-                use_container_width=True
-            ):
+            if st.button("← Back", use_container_width=True):
                 st.session_state.page = "welcome"
                 st.rerun()
 
@@ -375,96 +359,72 @@ elif st.session_state.page == "register":
 elif st.session_state.page == "chat":
 
     user_id = st.session_state.user_id
-
-    memory = get_user_memory(
-        database,
-        user_id
-    )
+    memory = get_user_memory(database, user_id)
 
     if memory is None:
-
         st.error("Account not found.")
-
         st.session_state.user_id = None
         st.session_state.page = "welcome"
-
         st.rerun()
 
     # Header
-    col1, col2 = st.columns([5, 1])
+    header_col, logout_col = st.columns([5, 1])
 
-    with col1:
+    with header_col:
         st.title("Franke")
 
-    with col2:
-
+    with logout_col:
         if st.button("Logout"):
-
             st.session_state.user_id = None
             st.session_state.messages = []
             st.session_state.page = "welcome"
-
             st.rerun()
 
     st.caption("Your personal learning companion.")
 
     # Display chat history
     for message in st.session_state.messages:
-
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
 
     # Chat input
     if prompt := st.chat_input("Ask Franke something..."):
 
-        st.session_state.messages.append({
-            "role": "user",
-            "content": prompt
-        })
+        st.session_state.messages.append(
+            {
+                "role": "user",
+                "content": prompt,
+            }
+        )
 
         with st.chat_message("user"):
             st.markdown(prompt)
 
         with st.chat_message("assistant"):
-
             with st.spinner("Franke is thinking..."):
-
                 try:
-
-                    # Load teaching system only when needed
+                    # Import the teaching system only when a message is sent.
                     from talker import learning_func
 
                     result = learning_func(prompt)
-
                     answer = result["explanation"]
-
                     st.markdown(answer)
 
                 except Exception as e:
-
                     answer = f"An error occurred: {e}"
                     st.error(answer)
 
-        st.session_state.messages.append({
-            "role": "assistant",
-            "content": answer
-        })
+        st.session_state.messages.append(
+            {
+                "role": "assistant",
+                "content": answer,
+            }
+        )
 
-        # Update student's memory
+        # Update this student's memory.
         try:
-
-            memory = process_message(
-                memory,
-                prompt
-            )
-
-            save_memory(
-                database,
-                DATABASE_FILE
-            )
+            memory = process_message(memory, prompt)
+            save_memory(database, DATABASE_FILE)
 
         except Exception as e:
-
-            st.warning(
-                f"Memory update failed: {e}"
-            )
+            st.warning(f"Memory update failed: {e}")
