@@ -13,7 +13,7 @@ from memorizer import (
 
 
 # ============================================================
-# PAGE CONFIGURATION
+# PAGE CONFIGURATION & CONSTANTS
 # ============================================================
 
 st.set_page_config(
@@ -24,11 +24,16 @@ st.set_page_config(
 
 DATABASE_FILE = "memory_test.json"
 
-# Configure the actual repository URL before deployment if desired.
-# Example: GITHUB_REPO_URL = "https://github.com/your-org/TeachSemicon"
+# Configure the actual Franke repository URL here if needed.
+# Example: GITHUB_REPO_URL = "https://github.com/your-account/your-repository"
 GITHUB_REPO_URL = ""
 
 ICON_PATH = Path("assets") / "Icon.png"
+
+# Width reserved on the right side on desktop so the bottom chat composer
+# does not overlap or push against a right-side selection panel.
+# Adjust this value if your right-side panel is wider or narrower.
+RIGHT_PANEL_WIDTH = "22rem"
 
 TOOL_OPTIONS = [
     "Automatic",
@@ -64,9 +69,9 @@ database = load_memory(DATABASE_FILE)
 # ============================================================
 
 st.markdown(
-    """
+    f"""
     <style>
-    :root {
+    :root {{
         color-scheme: light;
         --franke-beige: #E8CDBB;
         --franke-white: #FFFFFF;
@@ -76,32 +81,38 @@ st.markdown(
         --franke-terracotta: #D4A58E;
         --franke-terracotta-hover: #C49178;
         --franke-border: #D9C5B9;
-    }
+        --franke-right-panel: {RIGHT_PANEL_WIDTH};
+    }}
 
-    /* 1. Consistent warm beige background across app & top bar */
+    /* 1. Consistent warm beige background across app & chrome */
     html,
     body,
     .stApp,
     [data-testid="stAppViewContainer"],
     [data-testid="stHeader"],
-    [data-testid="stBottom"] {
+    [data-testid="stBottom"] {{
         background-color: var(--franke-beige) !important;
-    }
+    }}
 
-    [data-testid="stHeader"] {
-        display: none;
-    }
+    [data-testid="stHeader"] {{
+        height: 0 !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        border: none !important;
+    }}
 
-    .block-container {
+    .block-container {{
         max-width: 1120px;
-        padding-top: 5.75rem !important;
+        padding-top: 5.5rem !important;
         padding-bottom: 3rem !important;
-    }
+    }}
 
-    /* Wider desktop layout on the chat page */
-    .stApp.franke-chat-active .block-container {
-        max-width: 1320px;
-    }
+    /* Chat page: wider desktop area, room for bottom composer & right panel */
+    .stApp.franke-chat-active .block-container {{
+        max-width: none;
+        padding-right: calc(var(--franke-right-panel) + 1.5rem) !important;
+        padding-bottom: 8.75rem !important;
+    }}
 
     .stApp h1,
     .stApp h2,
@@ -109,12 +120,12 @@ st.markdown(
     .stApp p,
     .stApp label,
     .stApp .stCaption,
-    .stApp [data-testid="stMarkdownContainer"] {
+    .stApp [data-testid="stMarkdownContainer"] {{
         color: var(--franke-brown) !important;
-    }
+    }}
 
     /* 2. Fixed top-left Franke branding & top-right chat actions */
-    .st-key-site_header {
+    .st-key-site_header {{
         position: fixed;
         top: 0;
         left: 0;
@@ -125,46 +136,39 @@ st.markdown(
         padding: 0.55rem 1.5rem;
         background-color: var(--franke-beige) !important;
         border-bottom: 1px solid rgba(73, 55, 47, 0.14);
-    }
+    }}
 
-    .st-key-site_header [data-testid="stHorizontalBlock"] {
+    .st-key-site_header [data-testid="stHorizontalBlock"] {{
         align-items: center;
-    }
+    }}
 
-    .franke-brand-lockup {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.65rem;
-        white-space: nowrap;
-    }
-
-    .franke-brand-title {
+    .franke-brand-title {{
         margin: 0;
         font-size: 1.35rem;
         font-weight: 700;
         line-height: 1.2;
         color: var(--franke-brown) !important;
-    }
+    }}
 
-    .franke-brand-emoji {
+    .franke-brand-emoji {{
         font-size: 1.4rem;
         line-height: 1;
-    }
+    }}
 
     .st-key-site_header .stButton > button,
-    .st-key-site_header .stLinkButton > a {
+    .st-key-site_header .stLinkButton > a {{
         min-height: 2.35rem;
         padding: 0.35rem 0.9rem;
         border-radius: 999px !important;
         font-size: 0.9rem;
         font-weight: 600 !important;
         white-space: nowrap;
-    }
+    }}
 
     /* 3. Centered solid white cards for Welcome, Login, and Register */
     .st-key-welcome_outer,
     .st-key-login_outer,
-    .st-key-register_outer {
+    .st-key-register_outer {{
         box-sizing: border-box;
         width: 100%;
         margin: 1.25rem auto 0;
@@ -173,53 +177,53 @@ st.markdown(
         border: 1px solid var(--franke-border) !important;
         border-radius: 20px !important;
         box-shadow: 0 6px 20px rgba(73, 55, 47, 0.1) !important;
-    }
+    }}
 
-    .st-key-welcome_outer {
+    .st-key-welcome_outer {{
         max-width: 860px;
-    }
+    }}
 
     .st-key-login_outer,
-    .st-key-register_outer {
+    .st-key-register_outer {{
         max-width: 560px;
-    }
+    }}
 
-    .st-key-welcome_actions {
+    .st-key-welcome_actions {{
         box-sizing: border-box;
         padding: 1.2rem;
         background-color: var(--franke-panel) !important;
         border: 1px solid var(--franke-border) !important;
         border-radius: 16px !important;
-    }
+    }}
 
-    /* Keep form and inputs cleanly inside the white card without extra boxes */
-    [data-testid="stForm"] {
+    /* Keep form and inputs cleanly inside the white card */
+    [data-testid="stForm"] {{
         background-color: transparent !important;
         border: none !important;
         padding: 0 !important;
         margin: 0 !important;
-    }
+    }}
 
     .stTextInput > div > div > input,
-    .stNumberInput > div > div > input {
+    .stNumberInput > div > div > input {{
         background-color: var(--franke-white) !important;
         color: var(--franke-brown) !important;
         -webkit-text-fill-color: var(--franke-brown) !important;
         border: 1px solid var(--franke-border) !important;
         border-radius: 10px !important;
-    }
+    }}
 
     .stTextInput input::placeholder,
-    .stNumberInput input::placeholder {
+    .stNumberInput input::placeholder {{
         color: #8F7C73 !important;
         -webkit-text-fill-color: #8F7C73 !important;
         opacity: 1;
-    }
+    }}
 
-    /* Buttons: high-contrast dark brown primary & terracotta secondary */
+    /* Buttons: dark brown primary & terracotta secondary */
     .stButton > button,
     .stFormSubmitButton > button,
-    .stLinkButton > a {
+    .stLinkButton > a {{
         min-height: 44px;
         border-radius: 999px !important;
         font-weight: 600 !important;
@@ -227,202 +231,218 @@ st.markdown(
         background-color: var(--franke-brown) !important;
         color: var(--franke-white) !important;
         border: 1px solid var(--franke-brown) !important;
-    }
+    }}
 
     .stButton > button p,
     .stFormSubmitButton > button p,
     .stLinkButton > a p,
     .stButton > button span,
     .stFormSubmitButton > button span,
-    .stLinkButton > a span {
+    .stLinkButton > a span {{
         color: var(--franke-white) !important;
-    }
+    }}
 
     .stButton > button:hover,
     .stFormSubmitButton > button:hover,
     .stLinkButton > a:hover,
     .stButton > button:focus,
     .stFormSubmitButton > button:focus,
-    .stLinkButton > a:focus {
+    .stLinkButton > a:focus {{
         background-color: var(--franke-brown-hover) !important;
         border-color: var(--franke-brown-hover) !important;
         color: var(--franke-white) !important;
-    }
+    }}
 
     .stButton > button:disabled,
-    .stLinkButton > a[aria-disabled="true"] {
+    .stLinkButton > a[aria-disabled="true"] {{
         background-color: #B9A79D !important;
         border-color: #B9A79D !important;
         color: var(--franke-white) !important;
         opacity: 0.85 !important;
-    }
+    }}
 
     .stButton > button[kind="secondary"],
     .stFormSubmitButton > button[kind="secondary"],
-    [data-testid="stBaseButton-secondary"] {
+    [data-testid="stBaseButton-secondary"] {{
         background-color: var(--franke-terracotta) !important;
         color: var(--franke-brown) !important;
         border: 1px solid var(--franke-terracotta) !important;
-    }
+    }}
 
     .stButton > button[kind="secondary"] p,
     .stFormSubmitButton > button[kind="secondary"] p,
-    [data-testid="stBaseButton-secondary"] p {
+    [data-testid="stBaseButton-secondary"] p {{
         color: var(--franke-brown) !important;
-    }
+    }}
 
     .stButton > button[kind="secondary"]:hover,
     .stFormSubmitButton > button[kind="secondary"]:hover,
-    [data-testid="stBaseButton-secondary"]:hover {
+    [data-testid="stBaseButton-secondary"]:hover {{
         background-color: var(--franke-terracotta-hover) !important;
         border-color: var(--franke-terracotta-hover) !important;
         color: var(--franke-brown) !important;
-    }
+    }}
 
-    /* 4. Chat message bubbles: Franke left (white), Student right (terracotta) */
-    .franke-chat-stream {
-        width: 100%;
-        margin-top: 0.5rem;
-        margin-bottom: 1.25rem;
-    }
-
-    .franke-empty-chat {
+    /* 4. Chat bubbles: Franke left (white), Student right (terracotta) */
+    .franke-empty-chat {{
         margin: 1rem 0 1.5rem;
         padding: 1.5rem 1.75rem;
         background-color: var(--franke-white) !important;
         border: 1px solid var(--franke-border) !important;
         border-radius: 18px;
-    }
+    }}
 
-    [class*="st-key-message_"] {
+    [class*="st-key-message_"] {{
         width: 100%;
-    }
+    }}
 
-    [class*="st-key-message_assistant_"] [data-testid="stChatMessage"] {
+    [class*="st-key-message_assistant_"] [data-testid="stChatMessage"] {{
         background-color: var(--franke-white) !important;
         border: 1px solid var(--franke-border) !important;
         border-radius: 18px !important;
         padding: 0.85rem 1.1rem !important;
         margin: 0 auto 0.8rem 0 !important;
         max-width: 78%;
-    }
+    }}
 
-    [class*="st-key-message_user_"] [data-testid="stChatMessage"] {
+    [class*="st-key-message_user_"] [data-testid="stChatMessage"] {{
         background-color: var(--franke-terracotta) !important;
         border: 1px solid #C6937A !important;
         border-radius: 18px !important;
         padding: 0.85rem 1.1rem !important;
         margin: 0 0 0.8rem auto !important;
         max-width: 78%;
-    }
+    }}
 
     [data-testid="stChatMessage"] p,
     [data-testid="stChatMessage"] li,
     [data-testid="stChatMessage"] span,
-    [data-testid="stChatMessage"] code {
+    [data-testid="stChatMessage"] code {{
         color: var(--franke-brown) !important;
-    }
+    }}
 
-    /* 5. Chat composer at the bottom: input left, tool dropdown middle, send right */
-    .st-key-message_composer {
+    /* 5. Bottom-docked composer: stays at bottom & respects right-side panel */
+    .st-key-message_composer {{
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: var(--franke-right-panel);
+        width: auto;
+        z-index: 998;
         box-sizing: border-box;
+        padding: 0.75rem 1.5rem 1rem;
+        background-color: var(--franke-beige) !important;
+        border-top: 1px solid rgba(73, 55, 47, 0.14);
+    }}
+
+    .st-key-message_composer [data-testid="stForm"] {{
         width: 100%;
-        margin-top: 0.75rem;
+        margin: 0 !important;
+        padding: 0.7rem 0.85rem 0.35rem !important;
         background-color: var(--franke-white) !important;
         border: 1px solid var(--franke-border) !important;
         border-radius: 18px !important;
-        padding: 0.8rem 0.9rem 0.45rem;
-        box-shadow: 0 4px 14px rgba(73, 55, 47, 0.08);
-    }
+        box-shadow: 0 4px 16px rgba(73, 55, 47, 0.08);
+    }}
 
-    .st-key-message_composer [data-testid="stHorizontalBlock"] {
+    .st-key-message_composer [data-testid="stHorizontalBlock"] {{
         align-items: center;
         gap: 0.6rem;
-    }
+    }}
 
-    .st-key-message_composer .stTextInput > div > div > input {
+    .st-key-message_composer .stTextInput > div > div > input {{
         min-height: 2.85rem;
         border-radius: 12px !important;
-    }
+    }}
 
-    .st-key-message_composer [data-baseweb="select"] > div {
+    .st-key-message_composer [data-baseweb="select"] > div {{
         min-height: 2.85rem;
         background-color: var(--franke-white) !important;
         color: var(--franke-brown) !important;
         border: 1px solid var(--franke-border) !important;
         border-radius: 12px !important;
-    }
+    }}
 
     .st-key-message_composer [data-baseweb="select"] span,
-    .st-key-message_composer [data-baseweb="select"] svg {
+    .st-key-message_composer [data-baseweb="select"] svg {{
         color: var(--franke-brown) !important;
         fill: var(--franke-brown) !important;
-    }
+    }}
 
-    /* Popover menu for tool selector */
     [data-baseweb="popover"] ul,
-    [data-baseweb="popover"] li {
+    [data-baseweb="popover"] li {{
         background-color: var(--franke-white) !important;
         color: var(--franke-brown) !important;
-    }
+    }}
 
-    [data-baseweb="popover"] li:hover {
+    [data-baseweb="popover"] li:hover {{
         background-color: var(--franke-panel) !important;
-    }
+    }}
 
-    /* Send button: solid dark brown #49372F with crisp white text */
-    .st-key-message_composer .stFormSubmitButton > button {
+    /* Send button: #49372F background with crisp white text */
+    .st-key-message_composer .stFormSubmitButton > button {{
         min-width: 5.2rem;
         min-height: 2.85rem;
         border-radius: 12px !important;
         background-color: #49372F !important;
         color: #FFFFFF !important;
         border: 1px solid #49372F !important;
-    }
+    }}
 
     .st-key-message_composer .stFormSubmitButton > button p,
-    .st-key-message_composer .stFormSubmitButton > button span {
+    .st-key-message_composer .stFormSubmitButton > button span {{
         color: #FFFFFF !important;
-    }
+    }}
 
     .st-key-message_composer .stFormSubmitButton > button:hover,
-    .st-key-message_composer .stFormSubmitButton > button:focus {
+    .st-key-message_composer .stFormSubmitButton > button:focus {{
         background-color: #382923 !important;
         border-color: #382923 !important;
         color: #FFFFFF !important;
-    }
+    }}
 
-    .stAlert {
+    .stAlert {{
         border-radius: 12px !important;
-    }
+    }}
 
-    @media (max-width: 768px) {
-        .block-container {
+    @media (max-width: 900px) {{
+        .block-container {{
             padding-top: 5.5rem !important;
             padding-left: 1rem !important;
             padding-right: 1rem !important;
-        }
+        }}
 
-        .st-key-site_header {
+        .stApp.franke-chat-active .block-container {{
+            padding-right: 1rem !important;
+            padding-bottom: 9.5rem !important;
+        }}
+
+        .st-key-site_header {{
             padding: 0.5rem 0.9rem;
-        }
+        }}
 
         .st-key-welcome_outer,
         .st-key-login_outer,
-        .st-key-register_outer {
+        .st-key-register_outer {{
             padding: 1.35rem;
             margin-top: 0.75rem;
-        }
+        }}
 
         [class*="st-key-message_assistant_"] [data-testid="stChatMessage"],
-        [class*="st-key-message_user_"] [data-testid="stChatMessage"] {
+        [class*="st-key-message_user_"] [data-testid="stChatMessage"] {{
             max-width: 94%;
-        }
+        }}
 
-        .st-key-message_composer .stFormSubmitButton > button {
+        .st-key-message_composer {{
+            right: 0;
+            width: 100%;
+            padding: 0.65rem 0.9rem 0.85rem;
+        }}
+
+        .st-key-message_composer .stFormSubmitButton > button {{
             min-width: 100%;
-        }
-    }
+        }}
+    }}
     </style>
     """,
     unsafe_allow_html=True,
@@ -430,20 +450,8 @@ st.markdown(
 
 
 # ============================================================
-# HELPER RENDERERS
+# HEADER & MESSAGE RENDERERS
 # ============================================================
-
-def render_brand_lockup(icon_width=36, is_header=False):
-    """Render Franke's icon and name without wrapping or overlapping."""
-
-    if ICON_PATH.exists():
-        st.image(str(ICON_PATH), width=icon_width)
-    else:
-        st.markdown("<span class='franke-brand-emoji'>🔬</span>", unsafe_allow_html=True)
-
-    title_cls = "franke-brand-title" if is_header else "franke-brand-title"
-    st.markdown(f"<span class='{title_cls}'>Franke</span>", unsafe_allow_html=True)
-
 
 def render_header(show_chat_actions=False):
     """Render the fixed Franke brand header across all pages."""
@@ -700,7 +708,6 @@ elif st.session_state.page == "chat":
 
     st.caption("Your personal learning companion.")
 
-    # Conversation stream (empty state stays clean without forcing chat bubbles to the top)
     with st.container():
         if st.session_state.messages:
             for index, message in enumerate(st.session_state.messages):
@@ -716,8 +723,7 @@ elif st.session_state.page == "chat":
                 unsafe_allow_html=True,
             )
 
-    # Composer positioned at the bottom of the chat flow:
-    # text input on the left, tool selector in the middle/right, send button on the right.
+    # Bottom-docked composer: text input on left, tool dropdown middle, send on right.
     with st.container(key="message_composer"):
         with st.form("message_form", clear_on_submit=True):
             input_col, tool_col, send_col = st.columns(
@@ -750,7 +756,6 @@ elif st.session_state.page == "chat":
 
         clean_prompt = prompt.strip()
 
-        # Store the student's original message in chat history and memory.
         st.session_state.messages.append(
             {
                 "role": "user",
@@ -758,9 +763,8 @@ elif st.session_state.page == "chat":
             }
         )
 
-        # Note: "Generate Graph" and "Analyse Data" currently pass the selected
-        # intent label to learning_func(request_for_franke) because separate
-        # graph/data execution functions are not yet wired into talker.py.
+        # "Generate Graph" and "Analyse Data" currently pass the selected intent
+        # to learning_func(request_for_franke) until separate tool handlers exist.
         if selected_tool == "Automatic":
             request_for_franke = clean_prompt
         else:
