@@ -143,7 +143,7 @@ st.markdown(
     }}
 
     .franke-brand-title {{
-        margin: 0;
+        margin: 0 auto !important;
         font-size: 1.35rem;
         font-weight: 700;
         line-height: 1.2;
@@ -811,3 +811,4 @@ elif st.session_state.page == "chat":
 
     elif submitted and not prompt.strip():
         st.warning("Please type a message before sending.")
+        
