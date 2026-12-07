@@ -75,20 +75,41 @@ st.markdown(
         color: #49372F !important;
     }
 
-    /* Outer welcome rectangle */
-    .st-key-welcome_outer [data-testid="stVerticalBlockBorderWrapper"] {
+    /*
+       Streamlit places the keyed container INSIDE its border wrapper.
+       :has() selects that outer wrapper, so the background and border
+       are applied to the visible rectangle itself.
+    */
+
+    /* Large outer white rectangle around icon, title, tagline and buttons */
+    [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-welcome_outer) {
+        background: #FFFFFF !important;
         background-color: #FFFFFF !important;
-        border: 1px solid #FFFFFF !important;
-        border-radius: 22px !important;
+        border: 2px solid #FFFFFF !important;
+        border-radius: 24px !important;
         padding: 2rem !important;
+        box-shadow: 0 4px 16px rgba(73, 55, 47, 0.08) !important;
     }
 
-    /* Inner welcome rectangle behind the buttons */
-    .st-key-welcome_inner [data-testid="stVerticalBlockBorderWrapper"] {
+    /* Smaller warm-beige rectangle behind Login and Register */
+    [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-welcome_inner) {
+        background: #F3E5DC !important;
         background-color: #F3E5DC !important;
-        border: 1px solid #F3E5DC !important;
-        border-radius: 16px !important;
+        border: 2px solid #E8D5C9 !important;
+        border-radius: 18px !important;
         padding: 1.25rem !important;
+        box-shadow: none !important;
+    }
+
+    /* Fallback selectors for Streamlit versions with a different wrapper structure */
+    .st-key-welcome_outer {
+        background-color: #FFFFFF !important;
+        border-radius: 24px !important;
+    }
+
+    .st-key-welcome_inner {
+        background-color: #F3E5DC !important;
+        border-radius: 18px !important;
     }
 
     /* Login and registration forms */
