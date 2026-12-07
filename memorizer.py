@@ -3,7 +3,11 @@ import json
 import uuid
 import hashlib
 import secrets
-import pwinput
+import getpass
+import streamlit as st 
+
+def clean_input(text):
+    return text.strip()
 
 def extract_memory(student_message):
 
@@ -296,8 +300,8 @@ if __name__ == "__main__":
 
     choice = input("Choose: ")
 
-    username = input("Username: ")
-    password = pwinput.pwinput("Password: ", mask="-")
+    username = clean_input(input("Username: "))
+    password = st.text_input("Password", type="password")
 
     if choice == "1":
 
