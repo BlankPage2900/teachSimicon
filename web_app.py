@@ -1,5 +1,6 @@
 
 import streamlit as st
+
 from talker import learning_func
 from memorizer import (
     load_memory,
@@ -10,19 +11,45 @@ from memorizer import (
     process_message
 )
 
+
+# ==================================
+# PAGE CONFIGURATION
+# ==================================
+
 st.set_page_config(
     page_title="Franke",
     page_icon="🔬",
     layout="wide"
 )
 
-# Database
 DATABASE_FILE = "memory_test.json"
+
+
+# ==================================
+# SESSION STATE
+# ==================================
+
+if "page" not in st.session_state:
+    st.session_state.page = "welcome"
+
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+
+
+# ==================================
+# DATABASE
+# ==================================
+
 database = load_memory(DATABASE_FILE)
 
-# Background styling
+
+# ==================================
+# CUSTOM DESIGN
+# ==================================
+
 st.markdown("""
 <style>
+
 .stApp {
     background-color: #E8CDBB;
 }
@@ -36,6 +63,26 @@ h1, h2, h3, p, label {
     color: #49372F;
 }
 
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: #FFF9F4;
+    border: none;
+    border-radius: 18px;
+    padding: 20px;
+}
+
+.stTextInput input {
+    background-color: #FFFFFF;
+    border: 1px solid #D9C5B9;
+    border-radius: 8px;
+    color: #49372F;
+}
+
+.stButton > button {
+    border-radius: 50px;
+    min-height: 45px;
+    font-weight: 600;
+}
+
 .stChatMessage {
     background-color: #FFF9F4;
     border-radius: 15px;
@@ -45,110 +92,106 @@ h1, h2, h3, p, label {
     background-color: #FFF9F4;
 }
 
-input {
-    background-color: #FFF9F4 !important;
-}
 </style>
 """, unsafe_allow_html=True)
 
 
-# Franke title
-st.markdown("""
-<div style="
-    position: fixed;
-    top: 20px;
-    left: 30px;
-    font-size: 20px;
-    font-weight: 600;
-    color: #49372F;
-    z-index: 999999;
-">
-    Franke
-</div>
-""", unsafe_allow_html=True)
+# ==================================
+# HELPER: DISPLAY ICON
+# ==================================
+
+def display_icon(width=110):
+
+    col1, col2, col3 = st.columns([1, 2, 1])
+
+    with col2:
+        st.image(
+            "assets/franke_icon.webp",
+            width=width
+        )
 
 
-# --------------------------------
-# LOGIN / REGISTRATION
-# --------------------------------
+# ==================================
+# WELCOME PAGE
+# ==================================
 
-if "user_id" not in st.session_state:
+if st.session_state.page == "welcome":
 
     st.write("")
     st.write("")
-    st.title("Welcome to Franke")
-    st.caption("Your personal learning companion.")
 
-    login_tab, register_tab = st.tabs([
-        "Login",
-        "Create account"
-    ])
+    display_icon(120)
 
-    # Login
-    with login_tab:
+    st.markdown(
+        "<p style='text-align:center;'>"
+        "Your personal learning companion."
+        "</p>",
+        unsafe_allow_html=True
+    )
 
-        with st.form("login_form"):
+    st.write("")
 
-            username = st.text_input("Username")
-            password = st.text_input(
-                "Password",
-                type="password"
-            )
+    # White rectangular panel
+    col1, col2, col3 = st.columns([1, 1.5, 1])
 
-            submitted = st.form_submit_button(
+    with col2:
+
+        with st.container(border=True):
+
+            # Login button
+            if st.button(
                 "Login",
-                use_container_width=True
-            )
+                use_container_width=True,
+                type="primary"
+            ):
+                st.session_state.page = "login"
+                st.rerun()
 
-            if submitted:
+            # Register button
+            if st.button(
+                "Register",
+                use_container_width=True,
+                type="secondary"
+            ):
+                st.session_state.page = "register"
+                st.rerun()
 
-                user_id = login_user(
-                    database,
-                    username.strip(),
-                    password
+
+# ==================================
+# LOGIN PAGE
+# ==================================
+
+elif st.session_state.page == "login":
+
+    st.write("")
+    display_icon(90)
+
+    col1, col2, col3 = st.columns([1, 1.5, 1])
+
+    with col2:
+
+        with st.container(border=True):
+
+            st.title("Login")
+            st.caption("Welcome back to Franke.")
+
+            with st.form("login_form"):
+
+                username = st.text_input("Username")
+
+                password = st.text_input(
+                    "Password",
+                    type="password"
                 )
 
-                if user_id:
-                    st.session_state.user_id = user_id
-                    st.session_state.messages = []
-                    st.rerun()
+                submitted = st.form_submit_button(
+                    "Login",
+                    use_container_width=True
+                )
 
-                else:
-                    st.error("Incorrect username or password.")
+                if submitted:
 
-    # Registration
-    with register_tab:
-
-        with st.form("register_form"):
-
-            username = st.text_input("Username")
-
-            password = st.text_input(
-                "Password",
-                type="password"
-            )
-
-            confirm_password = st.text_input(
-                "Confirm password",
-                type="password"
-            )
-
-            submitted = st.form_submit_button(
-                "Create account",
-                use_container_width=True
-            )
-
-            if submitted:
-
-                if not username.strip() or not password:
-                    st.error("Please fill in all fields.")
-
-                elif password != confirm_password:
-                    st.error("Passwords do not match.")
-
-                else:
-
-                    user_id = register_user(
+                    user_id = login_user(
                         database,
                         username.strip(),
                         password
@@ -156,94 +199,201 @@ if "user_id" not in st.session_state:
 
                     if user_id:
 
-                        save_memory(
-                            database,
-                            DATABASE_FILE
-                        )
-
                         st.session_state.user_id = user_id
                         st.session_state.messages = []
+                        st.session_state.page = "chat"
 
-                        st.success("Account created!")
                         st.rerun()
 
-    st.stop()
+                    else:
+                        st.error(
+                            "Incorrect username or password."
+                        )
+
+            if st.button("← Back", use_container_width=True):
+
+                st.session_state.page = "welcome"
+                st.rerun()
 
 
-# --------------------------------
-# LOGGED-IN USER
-# --------------------------------
+# ==================================
+# REGISTER PAGE
+# ==================================
 
-user_id = st.session_state.user_id
-memory = get_user_memory(database, user_id)
+elif st.session_state.page == "register":
 
-if memory is None:
-    st.error("Account not found. Please log in again.")
-    del st.session_state.user_id
-    st.rerun()
+    st.write("")
+    display_icon(90)
 
-# Logout
-col1, col2 = st.columns([5, 1])
+    col1, col2, col3 = st.columns([1, 1.5, 1])
 
-with col1:
-    st.title("Franke")
+    with col2:
 
-with col2:
-    if st.button("Logout"):
+        with st.container(border=True):
+
+            st.title("Create your account")
+            st.caption("Start your learning journey.")
+
+            with st.form("register_form"):
+
+                username = st.text_input("Username")
+
+                password = st.text_input(
+                    "Password",
+                    type="password"
+                )
+
+                confirm_password = st.text_input(
+                    "Confirm password",
+                    type="password"
+                )
+
+                submitted = st.form_submit_button(
+                    "Create account",
+                    use_container_width=True
+                )
+
+                if submitted:
+
+                    username = username.strip()
+
+                    if not username or not password:
+
+                        st.error(
+                            "Please fill in all fields."
+                        )
+
+                    elif password != confirm_password:
+
+                        st.error(
+                            "Passwords do not match."
+                        )
+
+                    else:
+
+                        user_id = register_user(
+                            database,
+                            username,
+                            password
+                        )
+
+                        if user_id:
+
+                            save_memory(
+                                database,
+                                DATABASE_FILE
+                            )
+
+                            st.session_state.user_id = user_id
+                            st.session_state.messages = []
+                            st.session_state.page = "chat"
+
+                            st.rerun()
+
+                        else:
+
+                            st.error(
+                                "Username may already be taken."
+                            )
+
+            if st.button("← Back", use_container_width=True):
+
+                st.session_state.page = "welcome"
+                st.rerun()
+
+
+# ==================================
+# CHAT PAGE
+# ==================================
+
+elif st.session_state.page == "chat":
+
+    user_id = st.session_state.user_id
+
+    # Retrieve the correct student's memory
+    memory = get_user_memory(database, user_id)
+
+    if memory is None:
+
+        st.error("Account not found.")
+
         del st.session_state.user_id
-        st.session_state.messages = []
+        st.session_state.page = "welcome"
+
         st.rerun()
 
+    # Header
+    col1, col2 = st.columns([5, 1])
 
-# --------------------------------
-# CHAT HISTORY
-# --------------------------------
+    with col1:
+        st.title("Franke")
 
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+    with col2:
 
-for message in st.session_state.messages:
+        if st.button("Logout"):
 
-    with st.chat_message(message["role"]):
-        st.markdown(message["content"])
+            del st.session_state.user_id
 
+            st.session_state.messages = []
+            st.session_state.page = "welcome"
 
-# --------------------------------
-# CHAT INPUT
-# --------------------------------
+            st.rerun()
 
-if prompt := st.chat_input("Ask Franke something..."):
+    # Display previous messages
+    for message in st.session_state.messages:
 
-    st.session_state.messages.append({
-        "role": "user",
-        "content": prompt
-    })
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
 
-    with st.chat_message("user"):
-        st.markdown(prompt)
+    # Chat input
+    if prompt := st.chat_input("Ask Franke something..."):
 
-    with st.chat_message("assistant"):
+        st.session_state.messages.append({
+            "role": "user",
+            "content": prompt
+        })
 
-        with st.spinner("Franke is thinking..."):
+        with st.chat_message("user"):
+            st.markdown(prompt)
 
-            try:
-                result = learning_func(prompt)
-                answer = result["explanation"]
-                st.markdown(answer)
+        with st.chat_message("assistant"):
 
-            except Exception as e:
-                answer = f"An error occurred: {e}"
-                st.error(answer)
+            with st.spinner("Franke is thinking..."):
 
-    st.session_state.messages.append({
-        "role": "assistant",
-        "content": answer
-    })
+                try:
 
-    # Update this student's memory
-    try:
-        memory = process_message(memory, prompt)
-        save_memory(database, DATABASE_FILE)
+                    result = learning_func(prompt)
 
-    except Exception as e:
-        st.warning(f"Memory update failed: {e}")
+                    answer = result["explanation"]
+
+                    st.markdown(answer)
+
+                except Exception as e:
+
+                    answer = f"An error occurred: {e}"
+
+                    st.error(answer)
+
+        st.session_state.messages.append({
+            "role": "assistant",
+            "content": answer
+        })
+
+        # Update this student's memory
+        try:
+
+            memory = process_message(
+                memory,
+                prompt
+            )
+
+            save_memory(
+                database,
+                DATABASE_FILE
+            )
+
+        except Exception as e:
+
+            st.warning(
+                f"Memory update failed: {e}"
+            )

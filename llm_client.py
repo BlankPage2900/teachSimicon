@@ -10,18 +10,11 @@ import plotter
 
 
 load_dotenv()
-
-import streamlit as st
-
-try:
-    api_key = st.secrets["GEMINI_API_KEY"]
-except Exception:
-    api_key = os.getenv("GEMINI_API_KEY")
+api_key = os.getenv("GEMINI_API_KEY")
 # Select Gemini model
 model = "gemini-3.5-flash-lite"
 # Connect to Gemini
 client = genai.Client(api_key=api_key)
-
 tools_calling_lib = {
     "Find the experimental band gap of a material": searcher.finding_bandgap,
 

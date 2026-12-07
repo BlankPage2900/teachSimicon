@@ -1,53 +1,54 @@
+
 from sklearn.impute import SimpleImputer 
 import pandas as pd
-from pathlib import Path
 from matminer.datasets import load_dataset
+from matminer.utils.io import load_dataframe_from_json
+import matminer.datasets.dataset_retrieval as d
+import os
 
-# Use a writable folder on Streamlit Cloud
-DATA_HOME = Path("/tmp/matminer_data")
-DATA_HOME.mkdir(parents=True, exist_ok=True)
+d._dataset_dict = d._load_dataset_dict()
+metadata = d._dataset_dict["boltztrap_mp"]
 
-# Load the three datasets into the same folder
-electronic_df = load_dataset(
-    "boltztrap_mp",
-    data_home=str(DATA_HOME)
+file_path = os.path.join(
+    d._get_data_home(None),
+    "boltztrap_mp." + metadata["file_type"]
 )
 
-temperature_df = load_dataset(
-    "ucsb_thermoelectrics",
-    data_home=str(DATA_HOME)
+electronic_df = load_dataframe_from_json(file_path, decode=False)
+
+def extract_structure_features(structure):
+    if not isinstance(structure, dict):
+        return pd.Series([None] * 5)
+
+    lattice = structure["lattice"]
+    sites = structure["sites"]
+
+    return pd.Series([
+        lattice["volume"],
+        lattice["a"],
+        lattice["b"],
+        lattice["c"],
+        len(sites)
+    ])
+
+electronic_df[
+    ["volume", "a", "b", "c", "num_atoms"]
+] = electronic_df["structure"].apply(extract_structure_features)
+
+gap_df = load_dataset("expt_gap_kingsbury")
+
+# Prepare the two datasets
+electronic_df = electronic_df.copy()
+gap_df = gap_df.copy()
+num_cols = [
+    "pf_n", "pf_p", "s_n", "s_p", "m_n", "m_p",
+    "volume", "a", "b", "c", "num_atoms"
+]
+# merge data together
+com_df = pd.merge(
+    electronic_df,
+    gap_df,
+    on="formula",
+    how="inner"
 )
-
-gap_df = load_dataset(
-    "expt_gap_kingsbury",
-    data_home=str(DATA_HOME)
-)
-
-#changing neme:composition in temp_df to formular
-df_temp = temperature_df.rename(columns={"composition": "formula"})
-
-#Trying to combine three of them
-a = pd.merge(electronic_df,df_temp,on="formula",how="left")
-com_df = pd.merge(a,gap_df,on="formula",how="left")
-
-# Seperating the num data and text data
-num_cols = ["pf_n", "pf_p", "s_n", "s_p", "m_n", "m_p"]
-text_cols = com_df.select_dtypes(
-    include=["object", "category", "string"]
-)
-num_imputer = SimpleImputer(strategy="median")
-
-
-# com_df is just raw an dfresh fixxing missing values here result a huge nums of bugs(PS: COOL!)
-print("Electronic:", electronic_df.shape)
-print("Temperature:", temperature_df.shape)
-print("Gap:", gap_df.shape)
-
-print("Electronic duplicate formulas:",
-      electronic_df["formula"].duplicated().sum())
-
-print("Temperature duplicate formulas:",
-      df_temp["formula"].duplicated().sum())
-
-print("Gap duplicate formulas:",
-      gap_df["formula"].duplicated().sum())
+print(com_df.columns.tolist())
