@@ -151,30 +151,41 @@ if st.session_state.page == "welcome":
 
     st.write("")
 
-    col1, col2, col3 = st.columns([1, 1.5, 1])
+    col1, col2, col3 = st.columns([1, 2.5, 1])
 
     with col2:
 
-        with st.container(border=True):
+        icon_col, text_col = st.columns([1, 2.5])
 
-            if st.button(
-                "Login",
-                use_container_width=True,
-                type="primary"
-            ):
+        with icon_col:
+            st.image(
+                "assets/icon.png",
+                width=110
+            )
 
-                st.session_state.page = "login"
-                st.rerun()
+        with text_col:
+            st.markdown(
+                """
+                <div style="padding-top: 12px;">
+                    <h1 style="
+                        color: #49372F;
+                        margin-bottom: 5px;
+                    ">
+                        Franke
+                    </h1>
 
-            if st.button(
-                "Register",
-                use_container_width=True,
-                type="secondary"
-            ):
-
-                st.session_state.page = "register"
-                st.rerun()
-
+                    <p style="
+                        color: #49372F;
+                        font-size: 14px;
+                        margin-top: 0;
+                    ">
+                        Your best companion on your journey
+                        into the world of semiconductors.
+                    </p>
+                </div>
+                """,
+                unsafe_allow_html=True
+         )
 
 # ==================================
 # LOGIN PAGE
