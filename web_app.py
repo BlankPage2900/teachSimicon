@@ -159,7 +159,7 @@ if st.session_state.page == "welcome":
 
         with icon_col:
             st.image(
-                "assets/icon.png",
+                "assets/Icon.png",
                 width=110
             )
 
