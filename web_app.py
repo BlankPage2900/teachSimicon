@@ -61,41 +61,38 @@ st.markdown(
     """
     <style>
     :root {
+        color-scheme: light;
         --franke-beige: #E8CDBB;
         --franke-white: #FFFFFF;
         --franke-panel: #F3E5DC;
         --franke-brown: #49372F;
         --franke-terracotta: #D4A58E;
-        --franke-border: #E8D5C9;
+        --franke-border: #D9C5B9;
     }
 
-    /* Main page background */
-    .stApp,
+    html,
+    body,
     [data-testid="stAppViewContainer"],
+    .stApp,
     [data-testid="stHeader"] {
         background-color: var(--franke-beige) !important;
     }
 
-    /* Leave room for the fixed brand header */
     .block-container {
-        max-width: 1200px;
+        max-width: 1120px;
         padding-top: 6.5rem;
         padding-bottom: 2.5rem;
     }
 
-    /* General text */
     .stApp h1,
     .stApp h2,
     .stApp h3,
     .stApp p,
     .stApp label,
-    .stApp .stCaption {
-        color: var(--franke-brown);
+    .stApp .stCaption,
+    .stApp [data-testid="stMarkdownContainer"] {
+        color: var(--franke-brown) !important;
     }
-
-    /* --------------------------------------------------------
-       FIXED BRAND HEADER
-       -------------------------------------------------------- */
 
     .st-key-site_header {
         position: fixed;
@@ -105,7 +102,7 @@ st.markdown(
         z-index: 999;
         width: 100%;
         box-sizing: border-box;
-        padding: 0.55rem 2rem;
+        padding: 0.55rem max(1rem, calc((100vw - 1120px) / 2));
         background: var(--franke-beige);
         border-bottom: 1px solid rgba(73, 55, 47, 0.12);
     }
@@ -131,69 +128,57 @@ st.markdown(
         font-weight: 600;
     }
 
-    /* --------------------------------------------------------
-       WELCOME PAGE CARDS
-       -------------------------------------------------------- */
-
-    [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-welcome_outer) {
+    .st-key-welcome_outer,
+    .st-key-login_outer,
+    .st-key-register_outer {
+        box-sizing: border-box;
+        width: 100%;
+        margin: 1.5rem auto 0;
+        padding: 2rem;
         background: var(--franke-white) !important;
-        border: 2px solid var(--franke-white) !important;
-        border-radius: 24px !important;
-        padding: 2rem !important;
-        box-shadow: 0 4px 16px rgba(73, 55, 47, 0.08) !important;
-    }
-
-    [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-welcome_inner) {
-        background: var(--franke-panel) !important;
-        border: 2px solid var(--franke-border) !important;
-        border-radius: 18px !important;
-        padding: 1.25rem !important;
-        box-shadow: none !important;
+        border: 1px solid var(--franke-white) !important;
+        border-radius: 20px !important;
+        box-shadow: 0 4px 16px rgba(73, 55, 47, 0.1) !important;
     }
 
     .st-key-welcome_outer {
-        background: var(--franke-white) !important;
-        border-radius: 24px !important;
+        max-width: 880px;
+    }
+
+    .st-key-login_outer,
+    .st-key-register_outer {
+        max-width: 640px;
     }
 
     .st-key-welcome_inner {
+        box-sizing: border-box;
+        padding: 1.25rem;
         background: var(--franke-panel) !important;
-        border-radius: 18px !important;
+        border: 1px solid var(--franke-border) !important;
+        border-radius: 16px !important;
     }
 
-    /* --------------------------------------------------------
-       LOGIN AND REGISTER CARDS
-       -------------------------------------------------------- */
-
-    [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-login_outer),
-    [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-register_outer) {
-        background: var(--franke-white) !important;
-        border: 2px solid var(--franke-white) !important;
-        border-radius: 24px !important;
-        padding: 2rem !important;
-        box-shadow: 0 4px 16px rgba(73, 55, 47, 0.08) !important;
-    }
-
-    /* Forms must not create a second panel inside the white card */
     [data-testid="stForm"] {
         background: transparent !important;
         border: none !important;
         padding: 0 !important;
     }
 
-    /* Input fields */
-    .stTextInput input {
+    .stTextInput input,
+    .stNumberInput input,
+    [data-baseweb="select"] > div {
         background: var(--franke-white) !important;
         color: var(--franke-brown) !important;
-        border: 1px solid #D9C5B9 !important;
+        border: 1px solid var(--franke-border) !important;
         border-radius: 9px !important;
     }
 
-    .stTextInput input::placeholder {
+    .stTextInput input::placeholder,
+    .stNumberInput input::placeholder {
         color: #9B8980 !important;
+        opacity: 1;
     }
 
-    /* Buttons */
     .stButton > button,
     .stFormSubmitButton > button,
     .stLinkButton > a {
@@ -201,55 +186,48 @@ st.markdown(
         border-radius: 999px !important;
         font-weight: 600 !important;
         opacity: 1 !important;
-    }
-
-    .stButton > button[kind="primary"],
-    .stFormSubmitButton > button,
-    [data-testid="stBaseButton-primary"] {
         background: var(--franke-brown) !important;
         color: var(--franke-white) !important;
         border: 1px solid var(--franke-brown) !important;
     }
 
     .stButton > button[kind="secondary"],
+    .stFormSubmitButton > button[kind="secondary"],
     [data-testid="stBaseButton-secondary"] {
         background: var(--franke-terracotta) !important;
         color: var(--franke-brown) !important;
         border: 1px solid var(--franke-terracotta) !important;
     }
 
-    .stButton > button[kind="primary"]:hover,
-    .stFormSubmitButton > button:hover {
+    .stButton > button:hover,
+    .stFormSubmitButton > button:hover,
+    .stLinkButton > a:hover {
         background: #3D2D27 !important;
         border-color: #3D2D27 !important;
         color: var(--franke-white) !important;
     }
 
-    .stButton > button[kind="secondary"]:hover {
+    .stButton > button[kind="secondary"]:hover,
+    .stFormSubmitButton > button[kind="secondary"]:hover,
+    [data-testid="stBaseButton-secondary"]:hover {
         background: #C9957C !important;
         border-color: #C9957C !important;
         color: var(--franke-brown) !important;
     }
 
-    /* --------------------------------------------------------
-       CHAT MESSAGE BUBBLES
-       -------------------------------------------------------- */
-
     [data-testid="stChatMessage"] {
+        background: var(--franke-white) !important;
         border-radius: 18px !important;
         padding: 0.8rem 1rem !important;
         margin-bottom: 0.7rem !important;
         max-width: 86%;
     }
 
-    /* Franke on the left */
     [class*="st-key-message_assistant_"] [data-testid="stChatMessage"] {
         margin-right: auto !important;
         margin-left: 0 !important;
-        background: var(--franke-white) !important;
     }
 
-    /* Student on the right */
     [class*="st-key-message_user_"] [data-testid="stChatMessage"] {
         margin-left: auto !important;
         margin-right: 0 !important;
@@ -257,17 +235,16 @@ st.markdown(
         flex-direction: row-reverse !important;
     }
 
-    /* Make text readable inside both bubble types */
     [data-testid="stChatMessage"] p,
     [data-testid="stChatMessage"] li {
         color: var(--franke-brown) !important;
     }
 
-    /* Composer */
     .st-key-message_composer {
-        background: var(--franke-white);
-        border: 1px solid var(--franke-border);
-        border-radius: 18px;
+        box-sizing: border-box;
+        background: var(--franke-white) !important;
+        border: 1px solid var(--franke-border) !important;
+        border-radius: 18px !important;
         padding: 0.65rem 0.8rem 0.2rem;
         box-shadow: 0 3px 12px rgba(73, 55, 47, 0.06);
     }
@@ -292,12 +269,10 @@ st.markdown(
         border-radius: 12px !important;
     }
 
-    /* Alerts */
     .stAlert {
         border-radius: 12px !important;
     }
 
-    /* Responsive adjustments */
     @media (max-width: 700px) {
         .block-container {
             padding-top: 5.5rem;
@@ -308,6 +283,13 @@ st.markdown(
         .st-key-site_header {
             padding-left: 0.8rem;
             padding-right: 0.8rem;
+        }
+
+        .st-key-welcome_outer,
+        .st-key-login_outer,
+        .st-key-register_outer {
+            padding: 1.25rem;
+            margin-top: 1rem;
         }
 
         [data-testid="stChatMessage"] {
@@ -413,52 +395,46 @@ render_header(show_chat_actions=(st.session_state.page == "chat"))
 
 if st.session_state.page == "welcome":
 
-    st.write("")
-    st.write("")
+    with st.container(key="welcome_outer"):
 
-    left_col, center_col, right_col = st.columns([1, 3, 1])
+        icon_col, text_col = st.columns(
+            [1, 2.5],
+            vertical_alignment="center",
+        )
 
-    with center_col:
-        with st.container(border=True, key="welcome_outer"):
+        with icon_col:
+            if ICON_PATH.exists():
+                st.image(str(ICON_PATH), width=145)
+            else:
+                st.markdown("## 🔬")
 
-            icon_col, text_col = st.columns(
-                [1, 2.5],
-                vertical_alignment="center",
+        with text_col:
+            st.title("Franke")
+            st.markdown(
+                "Your best companion on your journey  \n"
+                "into the world of semiconductors."
             )
 
-            with icon_col:
-                if ICON_PATH.exists():
-                    st.image(str(ICON_PATH), width=145)
-                else:
-                    st.markdown("## 🔬")
+        st.write("")
 
-            with text_col:
-                st.title("Franke")
-                st.markdown(
-                    "Your best companion on your journey  \n"
-                    "into the world of semiconductors."
-                )
+        with st.container(key="welcome_inner"):
+            if st.button(
+                "Login",
+                type="primary",
+                use_container_width=True,
+                key="welcome_login",
+            ):
+                st.session_state.page = "login"
+                st.rerun()
 
-            st.write("")
-
-            with st.container(border=True, key="welcome_inner"):
-                if st.button(
-                    "Login",
-                    type="primary",
-                    use_container_width=True,
-                    key="welcome_login",
-                ):
-                    st.session_state.page = "login"
-                    st.rerun()
-
-                if st.button(
-                    "Register",
-                    type="secondary",
-                    use_container_width=True,
-                    key="welcome_register",
-                ):
-                    st.session_state.page = "register"
-                    st.rerun()
+            if st.button(
+                "Register",
+                type="secondary",
+                use_container_width=True,
+                key="welcome_register",
+            ):
+                st.session_state.page = "register"
+                st.rerun()
 
 
 # ============================================================
@@ -467,41 +443,37 @@ if st.session_state.page == "welcome":
 
 elif st.session_state.page == "login":
 
-    st.write("")
-    left_col, center_col, right_col = st.columns([1, 1.5, 1])
+    with st.container(key="login_outer"):
+        st.title("Login")
+        st.caption("Welcome back to Franke.")
 
-    with center_col:
-        with st.container(border=True, key="login_outer"):
-            st.title("Login")
-            st.caption("Welcome back to Franke.")
+        with st.form("login_form"):
+            username = st.text_input("Username")
+            password = st.text_input("Password", type="password")
 
-            with st.form("login_form"):
-                username = st.text_input("Username")
-                password = st.text_input("Password", type="password")
+            submitted = st.form_submit_button(
+                "Login",
+                use_container_width=True,
+            )
 
-                submitted = st.form_submit_button(
-                    "Login",
-                    use_container_width=True,
-                )
+        if submitted:
+            user_id = login_user(
+                database,
+                username.strip(),
+                password,
+            )
 
-            if submitted:
-                user_id = login_user(
-                    database,
-                    username.strip(),
-                    password,
-                )
-
-                if user_id:
-                    st.session_state.user_id = user_id
-                    st.session_state.messages = []
-                    st.session_state.page = "chat"
-                    st.rerun()
-                else:
-                    st.error("Incorrect username or password.")
-
-            if st.button("← Back", use_container_width=True):
-                st.session_state.page = "welcome"
+            if user_id:
+                st.session_state.user_id = user_id
+                st.session_state.messages = []
+                st.session_state.page = "chat"
                 st.rerun()
+            else:
+                st.error("Incorrect username or password.")
+
+        if st.button("← Back", use_container_width=True):
+            st.session_state.page = "welcome"
+            st.rerun()
 
 
 # ============================================================
@@ -510,56 +482,52 @@ elif st.session_state.page == "login":
 
 elif st.session_state.page == "register":
 
-    st.write("")
-    left_col, center_col, right_col = st.columns([1, 1.5, 1])
+    with st.container(key="register_outer"):
+        st.title("Create your account")
+        st.caption("Start your learning journey.")
 
-    with center_col:
-        with st.container(border=True, key="register_outer"):
-            st.title("Create your account")
-            st.caption("Start your learning journey.")
+        with st.form("register_form"):
+            username = st.text_input("Username")
+            password = st.text_input("Password", type="password")
+            confirm_password = st.text_input(
+                "Confirm password",
+                type="password",
+            )
 
-            with st.form("register_form"):
-                username = st.text_input("Username")
-                password = st.text_input("Password", type="password")
-                confirm_password = st.text_input(
-                    "Confirm password",
-                    type="password",
+            submitted = st.form_submit_button(
+                "Create account",
+                use_container_width=True,
+            )
+
+        if submitted:
+            username = username.strip()
+
+            if not username or not password or not confirm_password:
+                st.error("Please fill in all fields.")
+
+            elif password != confirm_password:
+                st.error("Passwords do not match.")
+
+            else:
+                user_id = register_user(
+                    database,
+                    username,
+                    password,
                 )
 
-                submitted = st.form_submit_button(
-                    "Create account",
-                    use_container_width=True,
-                )
+                if user_id:
+                    save_memory(database, DATABASE_FILE)
 
-            if submitted:
-                username = username.strip()
-
-                if not username or not password or not confirm_password:
-                    st.error("Please fill in all fields.")
-
-                elif password != confirm_password:
-                    st.error("Passwords do not match.")
-
+                    st.session_state.user_id = user_id
+                    st.session_state.messages = []
+                    st.session_state.page = "chat"
+                    st.rerun()
                 else:
-                    user_id = register_user(
-                        database,
-                        username,
-                        password,
-                    )
+                    st.error("Username may already be taken.")
 
-                    if user_id:
-                        save_memory(database, DATABASE_FILE)
-
-                        st.session_state.user_id = user_id
-                        st.session_state.messages = []
-                        st.session_state.page = "chat"
-                        st.rerun()
-                    else:
-                        st.error("Username may already be taken.")
-
-            if st.button("← Back", use_container_width=True):
-                st.session_state.page = "welcome"
-                st.rerun()
+        if st.button("← Back", use_container_width=True):
+            st.session_state.page = "welcome"
+            st.rerun()
 
 
 # ============================================================
