@@ -110,22 +110,6 @@ h1, h2, h3, p, label {
 
 
 # ==================================
-# DISPLAY FRANKE ICON
-# ==================================
-
-def display_icon(width=110):
-
-    col1, col2, col3 = st.columns([1, 2, 1])
-
-    with col2:
-
-        st.image(
-            "assets/Icon.png",
-            width=width
-        )
-
-
-# ==================================
 # WELCOME PAGE
 # ==================================
 
@@ -134,23 +118,7 @@ if st.session_state.page == "welcome":
     st.write("")
     st.write("")
 
-    display_icon(120)
-
-    st.markdown(
-        """
-        <p style="
-            text-align:center;
-            color:#49372F;
-            font-size:17px;
-        ">
-            Your personal learning companion.
-        </p>
-        """,
-        unsafe_allow_html=True
-    )
-
-    st.write("")
-
+    # Logo and introduction
     col1, col2, col3 = st.columns([1, 2.5, 1])
 
     with col2:
@@ -158,15 +126,18 @@ if st.session_state.page == "welcome":
         icon_col, text_col = st.columns([1, 2.5])
 
         with icon_col:
+
             st.image(
                 "assets/Icon.png",
                 width=110
             )
 
         with text_col:
+
             st.markdown(
                 """
                 <div style="padding-top: 12px;">
+
                     <h1 style="
                         color: #49372F;
                         font-size: 58px;
@@ -184,11 +155,40 @@ if st.session_state.page == "welcome":
                         Your best companion on your journey<br>
                         into the world of semiconductors.
                     </p>
+
                 </div>
                 """,
                 unsafe_allow_html=True
             )
-        
+
+    st.write("")
+
+    # Login and Register panel
+    col1, col2, col3 = st.columns([1, 1.5, 1])
+
+    with col2:
+
+        with st.container(border=True):
+
+            if st.button(
+                "Login",
+                use_container_width=True,
+                type="primary"
+            ):
+
+                st.session_state.page = "login"
+                st.rerun()
+
+            if st.button(
+                "Register",
+                use_container_width=True,
+                type="secondary"
+            ):
+
+                st.session_state.page = "register"
+                st.rerun()
+
+
 # ==================================
 # LOGIN PAGE
 # ==================================
@@ -197,11 +197,14 @@ elif st.session_state.page == "login":
 
     st.write("")
 
-    display_icon(90)
-
-    col1, col2, col3 = st.columns([1, 1.5, 1])
+    col1, col2, col3 = st.columns([1, 2, 1])
 
     with col2:
+
+        st.image(
+            "assets/Icon.png",
+            width=90
+        )
 
         with st.container(border=True):
 
@@ -261,11 +264,14 @@ elif st.session_state.page == "register":
 
     st.write("")
 
-    display_icon(90)
-
-    col1, col2, col3 = st.columns([1, 1.5, 1])
+    col1, col2, col3 = st.columns([1, 2, 1])
 
     with col2:
+
+        st.image(
+            "assets/Icon.png",
+            width=90
+        )
 
         with st.container(border=True):
 
@@ -351,6 +357,7 @@ elif st.session_state.page == "chat":
 
     user_id = st.session_state.user_id
 
+    # Retrieve current user's memory
     memory = get_user_memory(
         database,
         user_id
@@ -409,7 +416,7 @@ elif st.session_state.page == "chat":
 
                 try:
 
-                    # Load teaching system only when needed
+                    # Import teaching system only when needed
                     from talker import learning_func
 
                     result = learning_func(prompt)
@@ -429,7 +436,7 @@ elif st.session_state.page == "chat":
             "content": answer
         })
 
-        # Update the current student's memory
+        # Update current user's memory
         try:
 
             memory = process_message(
