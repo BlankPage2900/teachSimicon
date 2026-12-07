@@ -120,7 +120,7 @@ def display_icon(width=110):
     with col2:
 
         st.image(
-            "assets/icon.png",
+            "assets/Icon.png",
             width=width
         )
 
