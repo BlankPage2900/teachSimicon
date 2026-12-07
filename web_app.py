@@ -169,6 +169,7 @@ if st.session_state.page == "welcome":
                 <div style="padding-top: 12px;">
                     <h1 style="
                         color: #49372F;
+                        font-size: 58px;
                         margin-bottom: 5px;
                     ">
                         Franke
@@ -178,15 +179,16 @@ if st.session_state.page == "welcome":
                         color: #49372F;
                         font-size: 14px;
                         margin-top: 0;
+                        line-height: 1.5;
                     ">
-                        Your best companion on your journey
+                        Your best companion on your journey<br>
                         into the world of semiconductors.
                     </p>
                 </div>
                 """,
                 unsafe_allow_html=True
-         )
-
+            )
+        
 # ==================================
 # LOGIN PAGE
 # ==================================
