@@ -16,13 +16,13 @@ model = "gemini-3.5-flash-lite"
 # Connect to Gemini
 client = genai.Client(api_key=api_key)
 tools_calling_lib = {
-    "Find the experimental band gap of a material": searcher.finding_bandgap,
+    "Find band-gap data for a material": searcher.finding_bandgap,
 
     "Find the crystal structure of a material": searcher.finding_structure,
 
     "Find other available details about a material": searcher.finding_material_details,
 
-    # "Predict the band gap at a given temperature using the Varshni equation": predictor.predict_bandgap_varshni,
+    "Predict the band gap at a given temperature using the Varshni equation": predictor.predict_bandgap_varshni,
 
     "Train and evaluate a machine learning model for band-gap prediction": predictor.predict_bandgap_ml,
 

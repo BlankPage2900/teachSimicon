@@ -13,15 +13,15 @@ from sklearn.pipeline import Pipeline
 from data_loader import com_df, num_cols
 from pathlib import Path
 import pandas as pd
+import math
 
 BASE_DIR = Path(__file__).resolve().parent
 
 varshin_df = pd.read_csv(BASE_DIR / "varshin_use.csv")
 def predict_bandgap_varshni(
-   formula : str ,
-   temperature : float ,
-   # let default be r 
-   valley: str = "Gamma"
+    formula: str,
+    temperature: float,
+    valley: str = "Gamma",
 ):
     """
     Predict the semiconductor band gap at a given
@@ -36,14 +36,38 @@ def predict_bandgap_varshni(
         Predicted band gap in eV.
     """
 
+    formula = formula.strip()
+    valley = valley.strip()
+
+    if not formula:
+        raise ValueError("A material formula is required.")
+
+    try:
+        temperature = float(temperature)
+    except (TypeError, ValueError) as error:
+        raise ValueError("Temperature must be a number in kelvin.") from error
+
+    if not math.isfinite(temperature) or temperature < 0:
+        raise ValueError("Temperature must be a finite, non-negative value in kelvin.")
+
     select_rows = varshin_df[
-    (varshin_df["Formula"] == formula) &
-    (varshin_df["Valley"] == valley)
+        (varshin_df["formula"].str.casefold() == formula.casefold())
+        & (varshin_df["Valley"].str.casefold() == valley.casefold())
     ]
 
+    if select_rows.empty:
+        raise ValueError(
+            f"No Varshni parameters are available for {formula} at the {valley} valley."
+        )
+
+    row = select_rows.iloc[0]
+
     # Varshni equation
-    band_gap = select_rows['Eg_0_eV'].iloc[0] - ((select_rows['Alpha_eV_per_K'].iloc[0] * temperature**2) / (temperature + select_rows['Beta_K'].iloc[0]))
-    #return band_gap
+    band_gap = row["Eg_0_eV"] - (
+        row["Alpha_eV_per_K"] * temperature**2
+        / (temperature + row["Beta_K"])
+    )
+    return float(band_gap)
 
 
 
@@ -159,19 +183,3 @@ def predict_bandgap_ml():
             if name != "Baseline" else float("inf")
         )
     }
-#try:
-    result = predict_bandgap_ml()
-
-    print("\n========== ML PREDICTOR TEST ==========")
-    print("Rows used:", result["rows_used"])
-
-    print("\nModel comparison:")
-
-    for model, score in result["results"].items():
-        print(f"{model}: {score:.4f} eV")
-
-    print("\nBest model:", result["best_model"])
-
-#$except Exception as e:
-    print("\nTEST FAILED")
-    print(type(e).__name__, e)

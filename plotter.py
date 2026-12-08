@@ -4,14 +4,12 @@ import pandas as pd
 import re
 from pathlib import Path
 
-from data_loader import com_df
+from searcher import _find_material_rows
 
 BASE_DIR = Path(__file__).resolve().parent
 
 OUTPUT_DIR = BASE_DIR / "graphs"
 OUTPUT_DIR.mkdir(exist_ok=True)
-
-materials_df = com_df
 
 plotting_instructions = """
 You are a semiconductor data visualisation assistant.
@@ -29,7 +27,8 @@ When a student requests a graph, identify:
 Instructions:
 - Only one material per plotting request.
 - Supported graph types: line, scatter, bar and pie.
-- Use exact column names from com_df.
+- Use exact column names from the dataset selected for the material:
+  com_df or materials.csv.
 - Do not invent material names or property names.
 - Ask for clarification if essential information is missing.
 - Generate a suitable graph title yourself.
@@ -75,32 +74,26 @@ def plot_material(
             "message": f"Unsupported graph type: {graph_type}"
         }
 
-    # 3. Validate properties
-    if x_property not in materials_df.columns:
-        return {
-            "status": "error",
-            "message": f"X-axis property '{x_property}' is not available."
-        }
-
-    if y_property not in materials_df.columns:
-        return {
-            "status": "error",
-            "message": f"Y-axis property '{y_property}' is not available."
-        }
-
-    # 4. Retrieve material data
-    material_data = materials_df[
-        materials_df["formula"]
-        .astype(str)
-        .str.strip()
-        .str.lower()
-        == material.lower()
-    ].copy()
+    # 3. Look in com_df first, then materials.csv if the formula is absent.
+    material_data, data_source = _find_material_rows(material)
 
     if material_data.empty:
         return {
             "status": "error",
-            "message": f"{material} was not found in the dataset."
+            "message": f"{material} was not found in com_df or materials.csv."
+        }
+
+    # 4. Validate properties against the dataset that supplied this material.
+    if x_property not in material_data.columns:
+        return {
+            "status": "error",
+            "message": f"X-axis property '{x_property}' is not available in {data_source}."
+        }
+
+    if y_property not in material_data.columns:
+        return {
+            "status": "error",
+            "message": f"Y-axis property '{y_property}' is not available in {data_source}."
         }
 
     # 5. Clean data
@@ -127,6 +120,20 @@ def plot_material(
 
     x = data[x_property]
     y = data[y_property]
+
+    if graph_type == "pie" and (y < 0).any():
+        plt.close(fig)
+        return {
+            "status": "error",
+            "message": "Pie charts require non-negative values. Choose another graph type for this data."
+        }
+
+    if graph_type == "pie" and y.sum() <= 0:
+        plt.close(fig)
+        return {
+            "status": "error",
+            "message": "Pie charts require values with a positive total. Choose another graph type for this data."
+        }
 
     if graph_type == "line":
         ax.plot(x, y, marker="o")
@@ -180,8 +187,9 @@ def plot_material(
     # 9. Return result
     return {
         "status": "success",
-        "message": f"Graph generated successfully for {material}.",
+        "message": f"Graph generated successfully for {material} using {data_source}.",
         "file_path": str(file_path),
+        "data_source": data_source,
         "material": material,
         "x_property": x_property,
         "y_property": y_property,
