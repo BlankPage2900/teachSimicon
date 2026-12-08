@@ -787,13 +787,13 @@ elif st.session_state.page == "chat":
                 if not answer.strip():
                     answer = "I couldn't generate an explanation. Please try again."
 
-            except Exception as error:
-                answer = (
-                    "An error occurred while generating a response. "
-                    "Please try again later."
-                )
-                st.error(f"Franke error: {error}")
+            except Exception:
+                import traceback
 
+                answer = "Franke encountered an error."
+                st.error("Franke error details:")
+                st.code(traceback.format_exc())
+                
         st.session_state.messages.append(
             {
                 "role": "assistant",
