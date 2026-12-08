@@ -33,7 +33,7 @@ ICON_PATH = Path("assets") / "Icon.png"
 # Width reserved on the right side on desktop so the bottom chat composer
 # does not overlap or push against a right-side selection panel.
 # Adjust this value if your right-side panel is wider or narrower.
-RIGHT_PANEL_WIDTH = "22rem"
+RIGHT_PANEL_WIDTH = "0rem"
 
 TOOL_OPTIONS = [
     "Automatic",
