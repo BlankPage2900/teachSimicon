@@ -1,4 +1,5 @@
 from pathlib import Path
+import inspect
 
 import streamlit as st
 from main import handle_message
@@ -57,6 +58,35 @@ DEFAULT_STATE = {
 for key, default_value in DEFAULT_STATE.items():
     if key not in st.session_state:
         st.session_state[key] = default_value
+
+
+def invoke_franke(question, student_memory=None, conversation_history=None):
+    """Call main.handle_message with the context its current version supports."""
+
+    try:
+        parameters = inspect.signature(handle_message).parameters
+    except (TypeError, ValueError):
+        parameters = {}
+
+    accepts_arbitrary_keywords = any(
+        parameter.kind == inspect.Parameter.VAR_KEYWORD
+        for parameter in parameters.values()
+    )
+
+    context = {}
+    for name, value in (
+        ("student_memory", student_memory),
+        ("conversation_history", conversation_history),
+    ):
+        parameter = parameters.get(name)
+        accepts_named_keyword = (
+            parameter is not None
+            and parameter.kind != inspect.Parameter.POSITIONAL_ONLY
+        )
+        if accepts_arbitrary_keywords or accepts_named_keyword:
+            context[name] = value
+
+    return handle_message(question, **context)
 
 
 # ============================================================
@@ -782,7 +812,7 @@ elif st.session_state.page == "chat":
 
         with st.spinner("Franke is thinking..."):
             try:
-                result = handle_message(
+                result = invoke_franke(
                     request_for_franke,
                     student_memory=memory,
                     conversation_history=st.session_state.messages[:-1],
