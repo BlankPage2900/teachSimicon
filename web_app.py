@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import streamlit as st
+from main import handle_message
 
 from memorizer import (
     get_user_memory,
@@ -775,9 +776,7 @@ elif st.session_state.page == "chat":
 
         with st.spinner("Franke is thinking..."):
             try:
-                from talker import learning_func
-
-                result = learning_func(request_for_franke)
+                result = handle_message(request_for_franke)
 
                 if isinstance(result, dict):
                     answer = result.get("explanation", str(result))
