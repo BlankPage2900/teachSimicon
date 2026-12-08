@@ -1,18 +1,15 @@
 import pandas as pd
 from matminer.datasets import load_dataset
-from matminer.utils.io import load_dataframe_from_json
-import matminer.datasets.dataset_retrieval as d
 import os
+import tempfile
 
-d._dataset_dict = d._load_dataset_dict()
-metadata = d._dataset_dict["boltztrap_mp"]
-
-file_path = os.path.join(
-    d._get_data_home(None),
-    "boltztrap_mp." + metadata["file_type"]
+# Use Matminer's public dataset loader so a fresh deployment downloads the
+# dataset into a writable cache instead of assuming the data file ships with the
+# wheel. MATMINER_DATA can point to a persistent cache when the host provides one.
+MATMINER_DATA_HOME = os.environ.get("MATMINER_DATA") or os.path.join(
+    tempfile.gettempdir(), "teachsemicon_matminer"
 )
-
-electronic_df = load_dataframe_from_json(file_path, decode=False)
+electronic_df = load_dataset("boltztrap_mp", data_home=MATMINER_DATA_HOME)
 
 def extract_structure_features(structure):
     if not isinstance(structure, dict):
@@ -33,7 +30,7 @@ electronic_df[
     ["volume", "a", "b", "c", "num_atoms"]
 ] = electronic_df["structure"].apply(extract_structure_features)
 
-gap_df = load_dataset("expt_gap_kingsbury")
+gap_df = load_dataset("expt_gap_kingsbury", data_home=MATMINER_DATA_HOME)
 
 # Prepare the two datasets
 electronic_df = electronic_df.copy()
