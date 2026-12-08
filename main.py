@@ -10,10 +10,19 @@ WELCOME_PROMPT = (
 )
 
 
-def handle_message(question: str) -> dict[str, str]:
-    """Send a student's message to Franke and return the response."""
+def handle_message(
+    question: str,
+    *,
+    student_memory: dict | None = None,
+    conversation_history: list[dict[str, str]] | None = None,
+) -> dict[str, str]:
+    """Send a message and optional learning context to Franke."""
 
-    return talker.learning_func(question)
+    return talker.learning_func(
+        question,
+        student_memory=student_memory,
+        conversation_history=conversation_history,
+    )
 
 
 def run_terminal_chat() -> None:

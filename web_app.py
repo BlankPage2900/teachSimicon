@@ -51,6 +51,7 @@ DEFAULT_STATE = {
     "page": "welcome",
     "messages": [],
     "user_id": None,
+    "franke_error": None,
 }
 
 for key, default_value in DEFAULT_STATE.items():
@@ -503,6 +504,7 @@ def render_header(show_chat_actions=False):
                 if st.button("Logout", use_container_width=True, key="header_logout"):
                     st.session_state.user_id = None
                     st.session_state.messages = []
+                    st.session_state.franke_error = None
                     st.session_state.page = "welcome"
                     st.rerun()
 
@@ -724,6 +726,9 @@ elif st.session_state.page == "chat":
                 unsafe_allow_html=True,
             )
 
+    if st.session_state.franke_error:
+        st.error(f"Franke error: {st.session_state.franke_error}")
+
     # Bottom-docked composer: text input on left, tool dropdown middle, send on right.
     with st.container(key="message_composer"):
         with st.form("message_form", clear_on_submit=True):
@@ -756,6 +761,7 @@ elif st.session_state.page == "chat":
     if submitted and prompt.strip():
 
         clean_prompt = prompt.strip()
+        st.session_state.franke_error = None
 
         st.session_state.messages.append(
             {
@@ -776,7 +782,11 @@ elif st.session_state.page == "chat":
 
         with st.spinner("Franke is thinking..."):
             try:
-                result = handle_message(request_for_franke)
+                result = handle_message(
+                    request_for_franke,
+                    student_memory=memory,
+                    conversation_history=st.session_state.messages[:-1],
+                )
 
                 if isinstance(result, dict):
                     answer = result.get("explanation", str(result))
@@ -791,7 +801,9 @@ elif st.session_state.page == "chat":
                     "An error occurred while generating a response. "
                     "Please try again later."
                 )
-                st.error(f"Franke error: {error}")
+                st.session_state.franke_error = (
+                    f"{type(error).__name__}: {error}"
+                )
 
         st.session_state.messages.append(
             {
