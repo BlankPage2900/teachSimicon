@@ -1,139 +1,87 @@
-# teachingSemicon 🔬
+# 空白BlankPage
 
-**AI-powered Semiconductor Teaching Assistant**
+一个平台，一片天空，一张白纸。
 
-`teachingSemicon` is an AI-powered teaching assistant designed to help students learn about semiconductor materials through natural-language interaction, materials data and machine-learning tools.
+BlankPage is a student-built Streamlit project for learning about semiconductors and experimenting with materials data. It explores how an AI tutor can teach beginners and how an AI assistant can help engineers plan and review small, reproducible workflows.
 
-The project combines a large language model (Gemini) with Python-based tools to retrieve and analyse semiconductor information. The goal is to make semiconductor concepts and material properties easier for students to explore and understand.
+## Main features
 
-## 🎯 Project Goals
+### Beginner Friendly · Frank
 
-- Help students understand semiconductor materials and their properties.
-- Allow students to ask questions using natural language.
-- Retrieve information from a structured semiconductor materials database.
-- Explore and compare different semiconductor materials.
-- Predict semiconductor band-gap values using machine learning.
-- Present information and results in a student-friendly way.
+- **Conversation Mode** answers semiconductor questions and can use material lookup, band-gap calculations, and plotting tools.
+- **Learning Mode** teaches 《半导体的世界》 in chat. Completing the prologue unlocks five chapters that can be studied in any order. Progress is saved per account.
+- Learners can switch between conversations within a browser session and open the separate **Fun Fact Magazine** page from the sidebar.
 
-## 🛠️ Technologies Used
+### Creator Mode · Miru（ミルー）
 
-| Technology | Purpose |
-|---|---|
-| Python | Main programming language |
-| Gemini API | Natural-language understanding and AI-generated explanations |
-| Pandas | Data loading and tabular data processing |
-| NumPy | Numerical computation |
-| Matplotlib | Data visualisation |
-| Scikit-learn (`sklearn`) | Machine learning and band-gap prediction |
-| Matminer | Materials science data tools and processing |
-| Pymatgen | Materials science data, compositions and structures |
-| SciPy | Scientific and numerical computing |
+- **Workspace** keeps one active project with Dataset, Models, Prediction, and Graphs tabs. Project files and saved views can be reused across the engineering tabs.
+- **Engineering tools** inspect and version datasets, train regression models with validation metrics, run predictions using fitted models, and export charts as PNG. The bundled Varshni coefficients support offline band-gap calculations.
+- **Task planning** lets Miru propose dataset inspection, saved-model prediction, prediction charts, and Varshni calculations. The engineer approves the plan before tools run. Execution checks dependencies and resource access. Plans support pausing, resuming, cancellation, and review before retry or revision. Model training is confirmed separately in Models.
 
-## 📁 Project Structure
+## Architecture and project structure
 
-```text
-teachingSemicon/
-│
-├── database/
-│   └── materials.csv
-│
-├── main.py
-├── predictor.py
-│
-├── requirements.txt
-├── .env
-├── .gitignore
-└── README.md
-```
+Frank owns teaching and learning tool calls. Miru owns engineering planning and dispatch through an allowlist. Both modes share account authentication, the Gemini connection, and scientific utilities. Accounts use JSON with hashed passwords. Learning progress, engineering records, and worker checkpoints use SQLite. Uploaded files, trained models, and charts use app-local storage.
 
-### Main Components
+| Path | Purpose |
+| --- | --- |
+| [`web_app.py`](web_app.py) | Streamlit entry point, sign-in, and mode routing |
+| [`learning_ui.py`](learning_ui.py), [`learning_teacher.py`](learning_teacher.py), [`learning_llm.py`](learning_llm.py) | Frank's chat UI, teaching behavior, and tool registration |
+| [`learning_curriculum.py`](learning_curriculum.py), [`learning_memory.py`](learning_memory.py), [`learning_files.py`](learning_files.py) | Course outline, saved progress, and learning files |
+| [`engineering_mode.py`](engineering_mode.py), [`engineer_workspace.py`](engineer_workspace.py) | Miru's interface and project Workspace |
+| [`engineering_data.py`](engineering_data.py), [`engineering_models.py`](engineering_models.py), [`engineer_predictor.py`](engineer_predictor.py), [`engineer_graphs.py`](engineer_graphs.py) | Dataset, training, prediction, and chart logic |
+| [`engineer_planning.py`](engineer_planning.py), [`engineering_executor.py`](engineering_executor.py), [`engineer_task_control.py`](engineer_task_control.py) | Plan validation, tool dispatch, and worker control |
+| [`blankpage_shared/`](blankpage_shared/), [`engineering_store.py`](engineering_store.py) | Shared accounts, Gemini setup, scientific routines, and engineering SQLite storage |
+| [`materials.csv`](materials.csv), [`varshin_use.csv`](varshin_use.csv), [`tests/`](tests/) | Bundled materials tables and regression tests |
 
-- **`main.py`** – Main entry point of the application. Coordinates the AI assistant and its Python tools.
-- **`predictor.py`** – Contains the machine-learning functionality for semiconductor band-gap prediction using Scikit-learn.
-- **`database/materials.csv`** – Stores semiconductor materials information and properties.
-- **`requirements.txt`** – Lists the Python dependencies required to set up the project.
-- **`.env`** – Stores API credentials and other environment variables. This file is kept private and is not uploaded to GitHub.
+## Technology stack
 
-## ⚙️ Installation
+Python and Streamlit power the app. The Google Gen AI SDK connects to Gemini. pandas and NumPy handle data, Matplotlib produces charts, scikit-learn and XGBoost provide models, and Matminer supplies external datasets. Local configuration uses python-dotenv. The app uses Python's built-in SQLite and JSON support for storage. See [`requirements.txt`](requirements.txt) for dependencies.
 
-### 1. Clone the repository
+## Run locally
 
-```bash
-git clone <repository-url>
-cd teachingSemicon
-```
+Use Python 3.12. From the directory containing `web_app.py` and this README, create a virtual environment.
 
-### 2. Create a virtual environment
-
-```bash
+```sh
 python -m venv .venv
 ```
 
-### 3. Activate the environment
+Activate it with `source .venv/bin/activate` on macOS or Linux, or `.\.venv\Scripts\Activate.ps1` on Windows PowerShell.
 
-For Windows PowerShell:
-
-```powershell
-.venv\Scripts\Activate.ps1
+```sh
+python -m pip install -r requirements.txt
+python -m streamlit run web_app.py
 ```
 
-### 4. Install dependencies
+Set `GEMINI_API_KEY` before using Frank's chat or Miru's Gemini-backed planning. Matminer-backed tools may need network access on first use unless `MATMINER_DATA` points to a populated cache. Use CSV with the default dependencies; Excel uploads require optional `openpyxl`.
 
-```bash
-pip install -r requirements.txt
+Run the regression suite from the same directory.
+
+```sh
+python -m unittest discover -s tests -v
 ```
 
-### 5. Configure the API key
+## Secrets configuration
 
-Create a `.env` file in the project directory and add your Gemini API key:
+For local development, set `GEMINI_API_KEY` in your environment or an untracked `.env` file beside `web_app.py`. The Gemini client also accepts a local `.streamlit/secrets.toml` file. In Community Cloud, enter the following format under **Advanced settings → Secrets** and replace the placeholder there.
 
-```env
-GEMINI_API_KEY=your_api_key_here
+```toml
+GEMINI_API_KEY = "replace-with-your-own-key"
 ```
 
-Keep your API key private. Never upload `.env` to GitHub.
+Keep real keys, secret files, account JSON, databases, and private uploads out of Git. Optional storage overrides are `FRANKE_ACCOUNT_DB`, `FRANKE_ENGINEERING_DB`, and `FRANKE_ENGINEERING_DATA_DIR`. [Streamlit secrets guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management)
 
-### 6. Run the application
+## Streamlit Community Cloud deployment
 
-```bash
-python main.py
-```
+1. Push the source, bundled CSV files, and `requirements.txt` to a GitHub repository accessible from your Community Cloud workspace.
+2. Create an app and select the repository and branch. Set the entry point to `teachSemicon1/web_app.py` if the app is in that subdirectory, or `web_app.py` if it is at the repository root.
+3. Select Python 3.12 in **Advanced settings**, add the Gemini secret, and deploy. Check the app logs if dependencies or external datasets fail to load.
 
-## 🧠 How It Works
+Community Cloud starts from the Git repository root and can find `requirements.txt` beside the entry point. Relative account paths are resolved from the working directory. Community Cloud does not guarantee durable local storage, so use demo data and treat hosted accounts, uploads, progress, and task checkpoints as disposable. [Deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) · [File organization](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/file-organization) · [Storage limitations](https://docs.streamlit.io/develop/concepts/connections/connecting-to-data)
 
-The project is designed around cooperation between AI and Python:
+## Project status
 
-1. A student submits a question or request.
-2. Gemini interprets the student's request.
-3. Python tools retrieve or process relevant semiconductor data.
-4. Machine-learning functionality can be used for band-gap prediction.
-5. Gemini explains the retrieved information or results in a student-friendly way.
+The two modes, project tools, and approval-based Miru workflows are implemented. Pausing or cancelling a plan allows in-flight steps to finish before dispatch stops. If task checkpoints survive a restart, an engineer can resume an interrupted plan from saved step results. Interrupted standalone training requires a new run.
 
-The design separates data processing from natural-language explanation, allowing each component to focus on its own task.
+Entrance animations, cross-project file management, and durable hosted storage remain future work. Confirm the GitHub repository layout, deployment branch, and live app URL before sharing deployment links.
 
-## 🚧 Development Status
-
-This project is currently under development.
-
-The main development areas include:
-
-- Improving the AI assistant's ability to understand student requests.
-- Connecting Python tools with the Gemini API.
-- Developing reliable semiconductor material retrieval.
-- Improving machine-learning band-gap prediction.
-- Adding student-friendly visualisations and interactions.
-- Exploring online deployment so students can access the assistant without installing the project locally.
-
-## 🔒 Security
-
-- API keys are stored in `.env`.
-- Virtual environments are kept locally.
-- `.env`, virtual environments and Python cache files should not be committed to GitHub.
-
-## 👨‍💻 Project
-
-**Project name:** teachingSemicon
-
-**Description:** AI-powered semiconductor teaching assistant
-
-**Main focus:** Artificial intelligence, semiconductor materials and machine learning.
+My Files and chat attachments are future expansion areas for Frank.
