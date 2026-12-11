@@ -3,3 +3,9 @@
 .venv312/
 __pycache__/
 .git/
+memory.json
+memory_test.json
+engineering.sqlite3*
+engineering_uploads/
+engineering_uploads.pre_restore_*/
+engineering_uploads.restore_staging/

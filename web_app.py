@@ -1,47 +1,30 @@
+import os
+from base64 import b64encode
 from pathlib import Path
-import inspect
 
 import streamlit as st
-from main import handle_message
-
-from memorizer import (
-    get_user_memory,
-    load_memory,
-    login_user,
-    process_message,
-    register_user,
-    save_memory,
-)
+from blankpage_shared.accounts import edit_accounts, get_user_memory, load_memory, login_user, register_user
+from blank_page_ui import surface_message, workspace_sidebar, workspace_heading
 
 
 # ============================================================
 # PAGE CONFIGURATION & CONSTANTS
 # ============================================================
 
+BRAND_NAME = "空白 Blank Page"
+WELCOME_SLOGAN = "一个平台，一片天空，一张白纸。"
+BRAND_SLOGAN = WELCOME_SLOGAN
+
 st.set_page_config(
-    page_title="Franke",
-    page_icon="🔬",
+    page_title=BRAND_NAME,
     layout="wide",
 )
 
-DATABASE_FILE = "memory_test.json"
+DATABASE_FILE = os.environ.get("FRANKE_ACCOUNT_DB", "memory_test.json")
 
-# Configure the actual Franke repository URL here if needed.
+# Configure the actual Frank repository URL here if needed.
 # Example: GITHUB_REPO_URL = "https://github.com/your-account/your-repository"
 GITHUB_REPO_URL = ""
-
-ICON_PATH = Path("assets") / "Icon.png"
-
-# Width reserved on the right side on desktop so the bottom chat composer
-# does not overlap or push against a right-side selection panel.
-# Adjust this value if your right-side panel is wider or narrower.
-RIGHT_PANEL_WIDTH = "0rem"
-
-TOOL_OPTIONS = [
-    "Automatic",
-    "Generate Graph",
-    "Analyse Data",
-]
 
 
 # ============================================================
@@ -52,41 +35,11 @@ DEFAULT_STATE = {
     "page": "welcome",
     "messages": [],
     "user_id": None,
-    "franke_error": None,
 }
 
 for key, default_value in DEFAULT_STATE.items():
     if key not in st.session_state:
         st.session_state[key] = default_value
-
-
-def invoke_franke(question, student_memory=None, conversation_history=None):
-    """Call main.handle_message with the context its current version supports."""
-
-    try:
-        parameters = inspect.signature(handle_message).parameters
-    except (TypeError, ValueError):
-        parameters = {}
-
-    accepts_arbitrary_keywords = any(
-        parameter.kind == inspect.Parameter.VAR_KEYWORD
-        for parameter in parameters.values()
-    )
-
-    context = {}
-    for name, value in (
-        ("student_memory", student_memory),
-        ("conversation_history", conversation_history),
-    ):
-        parameter = parameters.get(name)
-        accepts_named_keyword = (
-            parameter is not None
-            and parameter.kind != inspect.Parameter.POSITIONAL_ONLY
-        )
-        if accepts_arbitrary_keywords or accepts_named_keyword:
-            context[name] = value
-
-    return handle_message(question, **context)
 
 
 # ============================================================
@@ -100,447 +53,171 @@ database = load_memory(DATABASE_FILE)
 # CUSTOM CSS
 # ============================================================
 
-st.markdown(
-    f"""
-    <style>
-    :root {{
-        color-scheme: light;
-        --franke-beige: #E8CDBB;
-        --franke-white: #FFFFFF;
-        --franke-panel: #F3E5DC;
-        --franke-brown: #49372F;
-        --franke-brown-hover: #382923;
-        --franke-terracotta: #D4A58E;
-        --franke-terracotta-hover: #C49178;
-        --franke-border: #D9C5B9;
-        --franke-right-panel: {RIGHT_PANEL_WIDTH};
+ASSETS = Path(__file__).with_name("assets")
+st.html(ASSETS / "blank-page.css")
+settings_icon = ASSETS / "blank-page-settings.svg"
+if settings_icon.is_file():
+    icon_data = b64encode(settings_icon.read_bytes()).decode("ascii")
+    st.html(f"""<style>
+    .st-key-open_settings button {{ min-width: 44px; padding: 0; }}
+    .st-key-open_settings button p {{
+        position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
     }}
-
-    /* 1. Consistent warm beige background across app & chrome */
-    html,
-    body,
-    .stApp,
-    [data-testid="stAppViewContainer"],
-    [data-testid="stHeader"],
-    [data-testid="stBottom"] {{
-        background-color: var(--franke-beige) !important;
+    .st-key-open_settings button::before {{
+        content: ""; display: block; width: 22px; height: 22px;
+        background: url("data:image/svg+xml;base64,{icon_data}") center / contain no-repeat;
     }}
-
-    [data-testid="stHeader"] {{
-        height: 0 !important;
-        min-height: 0 !important;
-        overflow: hidden !important;
-        border: none !important;
-    }}
-
-    .block-container {{
-        max-width: 1120px;
-        padding-top: 5.5rem !important;
-        padding-bottom: 3rem !important;
-    }}
-
-    /* Chat page: wider desktop area, room for bottom composer & right panel */
-    .stApp.franke-chat-active .block-container {{
-        max-width: none;
-        padding-right: calc(var(--franke-right-panel) + 1.5rem) !important;
-        padding-bottom: 8.75rem !important;
-    }}
-
-    .stApp h1,
-    .stApp h2,
-    .stApp h3,
-    .stApp p,
-    .stApp label,
-    .stApp .stCaption,
-    .stApp [data-testid="stMarkdownContainer"] {{
-        color: var(--franke-brown) !important;
-    }}
-
-    /* 2. Fixed top-left Franke branding & top-right chat actions */
-    .st-key-site_header {{
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        z-index: 999;
-        width: 100%;
-        box-sizing: border-box;
-        padding: 0.55rem 1.5rem;
-        background-color: var(--franke-beige) !important;
-        border-bottom: 1px solid rgba(73, 55, 47, 0.14);
-    }}
-
-    .st-key-site_header [data-testid="stHorizontalBlock"] {{
-        align-items: center;
-    }}
-
-    .franke-brand-title {{
-        margin: 0 auto !important;
-        font-size: 1.35rem;
-        font-weight: 700;
-        line-height: 1.2;
-        color: var(--franke-brown) !important;
-    }}
-
-    .franke-brand-emoji {{
-        font-size: 1.4rem;
-        line-height: 1;
-    }}
-
-    .st-key-site_header .stButton > button,
-    .st-key-site_header .stLinkButton > a {{
-        min-height: 2.35rem;
-        padding: 0.35rem 0.9rem;
-        border-radius: 999px !important;
-        font-size: 0.9rem;
-        font-weight: 600 !important;
-        white-space: nowrap;
-    }}
-
-    /* 3. Centered solid white cards for Welcome, Login, and Register */
-    .st-key-welcome_outer,
-    .st-key-login_outer,
-    .st-key-register_outer {{
-        box-sizing: border-box;
-        width: 100%;
-        margin: 1.25rem auto 0;
-        padding: 2rem 2.25rem;
-        background-color: var(--franke-white) !important;
-        border: 1px solid var(--franke-border) !important;
-        border-radius: 20px !important;
-        box-shadow: 0 6px 20px rgba(73, 55, 47, 0.1) !important;
-    }}
-
-    .st-key-welcome_outer {{
-        max-width: 860px;
-    }}
-
-    .st-key-login_outer,
-    .st-key-register_outer {{
-        max-width: 560px;
-    }}
-
-    .st-key-welcome_actions {{
-        box-sizing: border-box;
-        padding: 1.2rem;
-        background-color: var(--franke-panel) !important;
-        border: 1px solid var(--franke-border) !important;
-        border-radius: 16px !important;
-    }}
-
-    /* Keep form and inputs cleanly inside the white card */
-    [data-testid="stForm"] {{
-        background-color: transparent !important;
-        border: none !important;
-        padding: 0 !important;
-        margin: 0 !important;
-    }}
-
-    .stTextInput > div > div > input,
-    .stNumberInput > div > div > input {{
-        background-color: var(--franke-white) !important;
-        color: var(--franke-brown) !important;
-        -webkit-text-fill-color: var(--franke-brown) !important;
-        border: 1px solid var(--franke-border) !important;
-        border-radius: 10px !important;
-    }}
-
-    .stTextInput input::placeholder,
-    .stNumberInput input::placeholder {{
-        color: #8F7C73 !important;
-        -webkit-text-fill-color: #8F7C73 !important;
-        opacity: 1;
-    }}
-
-    /* Buttons: dark brown primary & terracotta secondary */
-    .stButton > button,
-    .stFormSubmitButton > button,
-    .stLinkButton > a {{
-        min-height: 44px;
-        border-radius: 999px !important;
-        font-weight: 600 !important;
-        opacity: 1 !important;
-        background-color: var(--franke-brown) !important;
-        color: var(--franke-white) !important;
-        border: 1px solid var(--franke-brown) !important;
-    }}
-
-    .stButton > button p,
-    .stFormSubmitButton > button p,
-    .stLinkButton > a p,
-    .stButton > button span,
-    .stFormSubmitButton > button span,
-    .stLinkButton > a span {{
-        color: var(--franke-white) !important;
-    }}
-
-    .stButton > button:hover,
-    .stFormSubmitButton > button:hover,
-    .stLinkButton > a:hover,
-    .stButton > button:focus,
-    .stFormSubmitButton > button:focus,
-    .stLinkButton > a:focus {{
-        background-color: var(--franke-brown-hover) !important;
-        border-color: var(--franke-brown-hover) !important;
-        color: var(--franke-white) !important;
-    }}
-
-    .stButton > button:disabled,
-    .stLinkButton > a[aria-disabled="true"] {{
-        background-color: #B9A79D !important;
-        border-color: #B9A79D !important;
-        color: var(--franke-white) !important;
-        opacity: 0.85 !important;
-    }}
-
-    .stButton > button[kind="secondary"],
-    .stFormSubmitButton > button[kind="secondary"],
-    [data-testid="stBaseButton-secondary"] {{
-        background-color: var(--franke-terracotta) !important;
-        color: var(--franke-brown) !important;
-        border: 1px solid var(--franke-terracotta) !important;
-    }}
-
-    .stButton > button[kind="secondary"] p,
-    .stFormSubmitButton > button[kind="secondary"] p,
-    [data-testid="stBaseButton-secondary"] p {{
-        color: var(--franke-brown) !important;
-    }}
-
-    .stButton > button[kind="secondary"]:hover,
-    .stFormSubmitButton > button[kind="secondary"]:hover,
-    [data-testid="stBaseButton-secondary"]:hover {{
-        background-color: var(--franke-terracotta-hover) !important;
-        border-color: var(--franke-terracotta-hover) !important;
-        color: var(--franke-brown) !important;
-    }}
-
-    /* 4. Chat bubbles: Franke left (white), Student right (terracotta) */
-    .franke-empty-chat {{
-        margin: 1rem 0 1.5rem;
-        padding: 1.5rem 1.75rem;
-        background-color: var(--franke-white) !important;
-        border: 1px solid var(--franke-border) !important;
-        border-radius: 18px;
-    }}
-
-    [class*="st-key-message_"] {{
-        width: 100%;
-    }}
-
-    [class*="st-key-message_assistant_"] [data-testid="stChatMessage"] {{
-        background-color: var(--franke-white) !important;
-        border: 1px solid var(--franke-border) !important;
-        border-radius: 18px !important;
-        padding: 0.85rem 1.1rem !important;
-        margin: 0 auto 0.8rem 0 !important;
-        max-width: 78%;
-    }}
-
-    [class*="st-key-message_user_"] [data-testid="stChatMessage"] {{
-        background-color: var(--franke-terracotta) !important;
-        border: 1px solid #C6937A !important;
-        border-radius: 18px !important;
-        padding: 0.85rem 1.1rem !important;
-        margin: 0 0 0.8rem auto !important;
-        max-width: 78%;
-    }}
-
-    [data-testid="stChatMessage"] p,
-    [data-testid="stChatMessage"] li,
-    [data-testid="stChatMessage"] span,
-    [data-testid="stChatMessage"] code {{
-        color: var(--franke-brown) !important;
-    }}
-
-    /* 5. Bottom-docked composer: stays at bottom & respects right-side panel */
-    .st-key-message_composer {{
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: var(--franke-right-panel);
-        width: auto;
-        z-index: 998;
-        box-sizing: border-box;
-        padding: 0.75rem 1.5rem 1rem;
-        background-color: var(--franke-beige) !important;
-        border-top: 1px solid rgba(73, 55, 47, 0.14);
-    }}
-
-    .st-key-message_composer [data-testid="stForm"] {{
-        width: 100%;
-        margin: 0 !important;
-        padding: 0.7rem 0.85rem 0.35rem !important;
-        background-color: var(--franke-white) !important;
-        border: 1px solid var(--franke-border) !important;
-        border-radius: 18px !important;
-        box-shadow: 0 4px 16px rgba(73, 55, 47, 0.08);
-    }}
-
-    .st-key-message_composer [data-testid="stHorizontalBlock"] {{
-        align-items: center;
-        gap: 0.6rem;
-    }}
-
-    .st-key-message_composer .stTextInput > div > div > input {{
-        min-height: 2.85rem;
-        border-radius: 12px !important;
-    }}
-
-    .st-key-message_composer [data-baseweb="select"] > div {{
-        min-height: 2.85rem;
-        background-color: var(--franke-white) !important;
-        color: var(--franke-brown) !important;
-        border: 1px solid var(--franke-border) !important;
-        border-radius: 12px !important;
-    }}
-
-    .st-key-message_composer [data-baseweb="select"] span,
-    .st-key-message_composer [data-baseweb="select"] svg {{
-        color: var(--franke-brown) !important;
-        fill: var(--franke-brown) !important;
-    }}
-
-    [data-baseweb="popover"] ul,
-    [data-baseweb="popover"] li {{
-        background-color: var(--franke-white) !important;
-        color: var(--franke-brown) !important;
-    }}
-
-    [data-baseweb="popover"] li:hover {{
-        background-color: var(--franke-panel) !important;
-    }}
-
-    /* Send button: #49372F background with crisp white text */
-    .st-key-message_composer .stFormSubmitButton > button {{
-        min-width: 5.2rem;
-        min-height: 2.85rem;
-        border-radius: 12px !important;
-        background-color: #49372F !important;
-        color: #FFFFFF !important;
-        border: 1px solid #49372F !important;
-    }}
-
-    .st-key-message_composer .stFormSubmitButton > button p,
-    .st-key-message_composer .stFormSubmitButton > button span {{
-        color: #FFFFFF !important;
-    }}
-
-    .st-key-message_composer .stFormSubmitButton > button:hover,
-    .st-key-message_composer .stFormSubmitButton > button:focus {{
-        background-color: #382923 !important;
-        border-color: #382923 !important;
-        color: #FFFFFF !important;
-    }}
-
-    .stAlert {{
-        border-radius: 12px !important;
-    }}
-
-    @media (max-width: 900px) {{
-        .block-container {{
-            padding-top: 5.5rem !important;
-            padding-left: 1rem !important;
-            padding-right: 1rem !important;
-        }}
-
-        .stApp.franke-chat-active .block-container {{
-            padding-right: 1rem !important;
-            padding-bottom: 9.5rem !important;
-        }}
-
-        .st-key-site_header {{
-            padding: 0.5rem 0.9rem;
-        }}
-
-        .st-key-welcome_outer,
-        .st-key-login_outer,
-        .st-key-register_outer {{
-            padding: 1.35rem;
-            margin-top: 0.75rem;
-        }}
-
-        [class*="st-key-message_assistant_"] [data-testid="stChatMessage"],
-        [class*="st-key-message_user_"] [data-testid="stChatMessage"] {{
-            max-width: 94%;
-        }}
-
-        .st-key-message_composer {{
-            right: 0;
-            width: 100%;
-            padding: 0.65rem 0.9rem 0.85rem;
-        }}
-
-        .st-key-message_composer .stFormSubmitButton > button {{
-            min-width: 100%;
-        }}
-    }}
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+    </style>""")
 
 
-# ============================================================
 # HEADER & MESSAGE RENDERERS
 # ============================================================
 
-def render_header(show_chat_actions=False):
-    """Render the fixed Franke brand header across all pages."""
+def enter_frank(user_id):
+    st.session_state.user_id = user_id
+    st.session_state.messages = []
+    st.session_state[f"frank_saved_mode_{user_id}"] = "Conversation Mode"
+    st.session_state.pop(f"frank_mode_{user_id}", None)
+    st.session_state.pop(f"frank_nav_{user_id}_chat", None)
+    st.session_state.page = "chat"
+    st.rerun()
 
-    with st.container(key="site_header"):
-        if show_chat_actions:
-            brand_col, spacer_col, github_col, logout_col = st.columns(
-                [3.0, 5.2, 1.3, 1.3],
-                vertical_alignment="center",
-            )
-        else:
-            brand_col, spacer_col = st.columns(
-                [4.0, 8.0],
-                vertical_alignment="center",
-            )
 
-        with brand_col:
-            icon_slot, name_slot = st.columns([0.45, 2.55], vertical_alignment="center")
-            with icon_slot:
-                if ICON_PATH.exists():
-                    st.image(str(ICON_PATH), width=36)
-                else:
-                    st.markdown("<span class='franke-brand-emoji'>🔬</span>", unsafe_allow_html=True)
-            with name_slot:
-                st.markdown("<div class='franke-brand-title'>Franke</div>", unsafe_allow_html=True)
+def open_register():
+    for key in ("register_username", "register_password", "register_confirm", "register_agreed"):
+        st.session_state.pop(key, None)
+    st.session_state.page = "register"
 
-        with spacer_col:
-            st.empty()
 
-        if show_chat_actions:
-            with github_col:
-                if GITHUB_REPO_URL.startswith("https://"):
-                    st.link_button(
-                        "GitHub",
-                        GITHUB_REPO_URL,
-                        use_container_width=True,
-                    )
-                else:
-                    st.button(
-                        "GitHub",
-                        disabled=True,
-                        use_container_width=True,
-                        key="header_github_disabled",
-                        help="Set GITHUB_REPO_URL at the top of web_app.py to enable the repository link.",
-                    )
+@st.dialog("Terms & Conditions", on_dismiss="rerun")
+def show_terms():
+    with st.container(key="terms_dialog"):
+        st.write("The Terms & Conditions will be added here.")
+        if st.button("Close", key="close_terms"):
+            st.rerun()
 
-            with logout_col:
-                if st.button("Logout", use_container_width=True, key="header_logout"):
-                    st.session_state.user_id = None
-                    st.session_state.messages = []
-                    st.session_state.franke_error = None
-                    st.session_state.page = "welcome"
+
+@st.dialog("Enable Creator Mode?", on_dismiss="rerun")
+def confirm_creator_mode():
+    from engineering_mode import open_miru
+
+    with st.container(key="creator_confirmation"):
+        st.write("Switch to Miru’s workspace to use the Creator Mode tools.")
+        cancel, confirm = st.columns(2)
+        if cancel.button("Cancel", width="stretch", key="cancel_creator"):
+            st.rerun()
+        if confirm.button("Confirm", width="stretch", type="primary", key="confirm_creator"):
+            open_miru(st.session_state.user_id)
+            st.rerun()
+        st.html(
+            """<script>
+            requestAnimationFrame(() => {
+                document.querySelector('.st-key-cancel_creator button')?.focus();
+            });
+            </script>""",
+            unsafe_allow_javascript=True,
+        )
+
+
+def render_header(page):
+    preferences = page in {"settings", "account"}
+    creator = page == "engineering_mode"
+    authenticated = page not in {"login", "register"}
+    user_id = st.session_state.user_id
+    mode = st.session_state.get(f"frank_saved_mode_{user_id}", "Conversation Mode")
+    if page == "chat":
+        mode = st.session_state.get(f"frank_nav_{user_id}_chat", mode)
+    context = "Miru / Creator Mode" if creator else f"Frank / {mode}"
+    if page == "learning_magazine":
+        context = "Frank / Learning resources"
+
+    with st.container(key="platform_header"):
+        brand, actions = st.columns([5, 4], vertical_alignment="center")
+        with brand:
+            with st.container(key="brand_home"):
+                if st.button(BRAND_NAME, key="header_home"):
+                    st.session_state.page = "chat" if authenticated else "welcome"
                     st.rerun()
+                st.html(f'<span class="brand-slogan" lang="zh-Hans">{BRAND_SLOGAN}</span>')
+            if authenticated and not preferences:
+                st.html(f'<span class="workspace-context">{context}</span>')
+        if not authenticated:
+            return
+        with actions:
+            mode_action, settings, account = st.columns([2.6, 1, 1.15], vertical_alignment="center")
+            with mode_action:
+                if creator:
+                    if st.button("Back to Learning Mode", key="header_back_frank"):
+                        from engineer_workspace import leave_workspace
+                        leave_workspace(user_id)
+                        st.session_state.page = "chat"
+                        st.rerun()
+                elif not preferences and st.button("Creator Mode", key="open_engineering_mode"):
+                    confirm_creator_mode()
+            if settings.button("Settings", key="open_settings", disabled=page == "settings"):
+                if not preferences:
+                    st.session_state.settings_source = page
+                st.session_state.page = "settings"
+                st.rerun()
+            if account.button("Account", key="open_account", disabled=page == "account"):
+                if not preferences:
+                    st.session_state.settings_source = page
+                st.session_state.page = "account"
+                st.rerun()
+
+
+def render_preferences(page, user_id, username):
+    with st.sidebar:
+        with st.container(key="preferences_navigation"):
+            for destination in ("settings", "account"):
+                if st.button(destination.title(), key=f"preferences_{destination}", width="stretch",
+                             type="primary" if destination == page else "secondary"):
+                    st.session_state.page = destination
+                    st.rerun()
+
+    with st.container(key="preferences_content"):
+        workspace_heading(page.title())
+        if page == "settings":
+            st.subheader("Workspace")
+            label, action = st.columns([3, 1], vertical_alignment="center")
+            label.write("Learning Mode")
+            if action.button("Open Frank", key="settings_open_frank", width="stretch"):
+                st.session_state[f"frank_saved_mode_{user_id}"] = "Learning Mode"
+                st.session_state.pop(f"frank_mode_{user_id}", None)
+                st.session_state.pop(f"frank_nav_{user_id}_chat", None)
+                st.session_state.page = "chat"
+                st.rerun()
+            st.divider()
+            label, action = st.columns([3, 1], vertical_alignment="center")
+            label.write("Creator Mode")
+            if action.button("Open Miru", key="settings_open_miru", width="stretch"):
+                confirm_creator_mode()
+            st.divider()
+            label, action = st.columns([3, 1], vertical_alignment="center")
+            label.write("Account")
+            if action.button("Open account", key="settings_open_account", width="stretch"):
+                st.session_state.page = "account"
+                st.rerun()
+        else:
+            st.subheader("Profile")
+            st.text_input("Username", value=username, disabled=True)
+            st.divider()
+            st.subheader("Session")
+            if GITHUB_REPO_URL.startswith("https://"):
+                st.link_button("GitHub", GITHUB_REPO_URL)
+            if st.button("Logout", key="header_logout"):
+                st.session_state.user_id = None
+                st.session_state.messages = []
+                st.session_state.pop("settings_source", None)
+                st.session_state.page = "welcome"
+                st.rerun()
+        if st.button("Back", key="settings_back"):
+            st.session_state.page = st.session_state.pop("settings_source", "chat")
+            st.rerun()
 
 
 def render_message(message, index):
-    """Render one chat message with Franke on the left and the student on the right."""
+    """Render Markdown using the presentation for the active Frank mode."""
 
     role = message.get("role", "assistant")
     content = message.get("content", "")
@@ -548,53 +225,15 @@ def render_message(message, index):
     if role not in {"user", "assistant"}:
         role = "assistant"
 
-    container_key = f"message_{role}_{index}"
-    avatar = (str(ICON_PATH) if ICON_PATH.exists() else "🔬") if role == "assistant" else "👤"
-
-    with st.container(key=container_key):
-        with st.chat_message(role, avatar=avatar):
-            st.markdown(content)
-
-
-# ============================================================
-# SYNC BODY CLASS FOR PAGE-SPECIFIC LAYOUT
-# ============================================================
-
-if st.session_state.page == "chat":
-    st.markdown(
-        """
-        <script>
-        (function() {
-            const appEl = window.parent.document.querySelector('.stApp') || document.querySelector('.stApp');
-            if (appEl) {
-                appEl.classList.add('franke-chat-active');
-            }
-        })();
-        </script>
-        """,
-        unsafe_allow_html=True,
-    )
-else:
-    st.markdown(
-        """
-        <script>
-        (function() {
-            const appEl = window.parent.document.querySelector('.stApp') || document.querySelector('.stApp');
-            if (appEl) {
-                appEl.classList.remove('franke-chat-active');
-            }
-        })();
-        </script>
-        """,
-        unsafe_allow_html=True,
-    )
+    surface_message(role, "You" if role == "user" else "Frank", content, index)
 
 
 # ============================================================
 # SHARED HEADER
 # ============================================================
 
-render_header(show_chat_actions=(st.session_state.page == "chat"))
+if st.session_state.page != "welcome":
+    render_header(st.session_state.page)
 
 
 # ============================================================
@@ -604,43 +243,18 @@ render_header(show_chat_actions=(st.session_state.page == "chat"))
 if st.session_state.page == "welcome":
 
     with st.container(key="welcome_outer"):
-        icon_col, text_col = st.columns(
-            [1, 2.5],
-            vertical_alignment="center",
+        st.markdown(
+            "<section class='welcome-hero' aria-labelledby='welcome-brand'>"
+            "<h1 id='welcome-brand'><span lang='zh-Hans'>空白</span> Blank Page</h1>"
+            f"<p lang='zh-Hans'>{WELCOME_SLOGAN}</p>"
+            "</section>",
+            unsafe_allow_html=True,
         )
-
-        with icon_col:
-            if ICON_PATH.exists():
-                st.image(str(ICON_PATH), width=140)
-            else:
-                st.markdown("## 🔬")
-
-        with text_col:
-            st.title("Franke")
-            st.markdown(
-                "Your best companion on your journey  \n"
-                "into the world of semiconductors."
-            )
-
-        st.write("")
-
         with st.container(key="welcome_actions"):
-            if st.button(
-                "Login",
-                type="primary",
-                use_container_width=True,
-                key="welcome_login",
-            ):
+            register, login = st.columns(2)
+            register.button("Register", width="stretch", key="welcome_register", on_click=open_register)
+            if login.button("Login", width="stretch", key="welcome_login"):
                 st.session_state.page = "login"
-                st.rerun()
-
-            if st.button(
-                "Register",
-                type="secondary",
-                use_container_width=True,
-                key="welcome_register",
-            ):
-                st.session_state.page = "register"
                 st.rerun()
 
 
@@ -651,13 +265,13 @@ if st.session_state.page == "welcome":
 elif st.session_state.page == "login":
 
     with st.container(key="login_outer"):
-        st.title("Login")
-        st.caption("Welcome back to Franke.")
+        st.title("Log in")
+        st.caption(BRAND_NAME)
 
         with st.form("login_form"):
-            username = st.text_input("Username")
-            password = st.text_input("Password", type="password")
-            submitted = st.form_submit_button("Login", use_container_width=True)
+            username = st.text_input("Username", placeholder="Enter username")
+            password = st.text_input("Password", type="password", placeholder="Enter password")
+            submitted = st.form_submit_button("Login", type="primary", use_container_width=True)
 
         if submitted:
             user_id = login_user(
@@ -667,13 +281,11 @@ elif st.session_state.page == "login":
             )
 
             if user_id:
-                st.session_state.user_id = user_id
-                st.session_state.messages = []
-                st.session_state.page = "chat"
-                st.rerun()
+                enter_frank(user_id)
             else:
                 st.error("Incorrect username or password.")
 
+        st.button("Register", width="stretch", key="login_register", on_click=open_register)
         if st.button("← Back", use_container_width=True, key="login_back"):
             st.session_state.page = "welcome"
             st.rerun()
@@ -687,15 +299,39 @@ elif st.session_state.page == "register":
 
     with st.container(key="register_outer"):
         st.title("Create your account")
-        st.caption("Start your learning journey.")
+        st.caption(BRAND_NAME)
 
-        with st.form("register_form"):
-            username = st.text_input("Username")
-            password = st.text_input("Password", type="password")
-            confirm_password = st.text_input("Confirm password", type="password")
-            submitted = st.form_submit_button("Create account", use_container_width=True)
+        username = st.text_input("Username", key="register_username", placeholder="Enter username")
+        password = st.text_input("Password", type="password", key="register_password", placeholder="Enter password")
+        confirm_password = st.text_input("Confirm password", type="password", key="register_confirm",
+                                         placeholder="Re-enter password")
+        with st.container(key="register_terms"):
+            if st.button("Terms & Conditions", type="tertiary", key="open_terms"):
+                show_terms()
+            agreed = st.checkbox("I have read and agree to the Terms & Conditions.", key="register_agreed")
+        submitted = st.button("Create Account", type="primary", width="stretch",
+                              key="register_submit", disabled=not agreed)
+        # The checkbox updates immediately outside a Streamlit form. Route Enter
+        # through the same native button after the text widget commits its value.
+        st.html(
+            """<script>
+            (() => {
+                const registration = document.querySelector('.st-key-register_outer');
+                if (!registration || registration.dataset.enterToSubmit) return;
+                registration.dataset.enterToSubmit = 'true';
+                registration.addEventListener('keydown', (event) => {
+                    if (event.key !== 'Enter' || event.isComposing || event.repeat ||
+                        !event.target.matches('.stTextInput input')) return;
+                    requestAnimationFrame(() => {
+                        registration.querySelector('.st-key-register_submit button:enabled')?.click();
+                    });
+                });
+            })();
+            </script>""",
+            unsafe_allow_javascript=True,
+        )
 
-        if submitted:
+        if submitted and st.session_state.register_agreed:
             clean_username = username.strip()
 
             if not clean_username or not password or not confirm_password:
@@ -703,21 +339,17 @@ elif st.session_state.page == "register":
             elif password != confirm_password:
                 st.error("Passwords do not match.")
             else:
-                user_id = register_user(
-                    database,
-                    clean_username,
-                    password,
-                )
+                with edit_accounts(DATABASE_FILE) as accounts:
+                    user_id = register_user(accounts, clean_username, password)
 
                 if user_id:
-                    save_memory(database, DATABASE_FILE)
-                    st.session_state.user_id = user_id
-                    st.session_state.messages = []
-                    st.session_state.page = "chat"
-                    st.rerun()
+                    enter_frank(user_id)
                 else:
                     st.error("Username may already be taken.")
 
+        if st.button("Login", width="stretch", key="register_login"):
+            st.session_state.page = "login"
+            st.rerun()
         if st.button("← Back", use_container_width=True, key="register_back"):
             st.session_state.page = "welcome"
             st.rerun()
@@ -727,7 +359,7 @@ elif st.session_state.page == "register":
 # CHAT PAGE
 # ============================================================
 
-elif st.session_state.page == "chat":
+elif st.session_state.page in {"chat", "learning_magazine", "settings", "account"}:
 
     user_id = st.session_state.user_id
     memory = get_user_memory(database, user_id)
@@ -739,117 +371,34 @@ elif st.session_state.page == "chat":
         st.session_state.page = "welcome"
         st.rerun()
 
-    st.caption("Your personal learning companion.")
+    if st.session_state.page in {"settings", "account"}:
+        render_preferences(st.session_state.page, user_id, memory["username"])
+    else:
+        from learning_ui import render_frank, render_frank_navigation, render_fun_fact_magazine
 
-    with st.container():
-        if st.session_state.messages:
-            for index, message in enumerate(st.session_state.messages):
-                render_message(message, index)
+        with workspace_sidebar():
+            mode = render_frank_navigation(user_id, magazine=st.session_state.page == "learning_magazine")
+        if st.session_state.page == "learning_magazine":
+            render_fun_fact_magazine()
         else:
-            st.markdown(
-                "<div class='franke-empty-chat'>"
-                "<p style='margin:0 0 0.35rem 0; font-weight:600;'>No messages yet.</p>"
-                "<p style='margin:0; font-size:0.95rem;'>"
-                "Ask a semiconductor question below to start your session with Franke."
-                "</p>"
-                "</div>",
-                unsafe_allow_html=True,
-            )
+            render_frank(user_id, DATABASE_FILE, render_message, mode=mode)
 
-    if st.session_state.franke_error:
-        st.error(f"Franke error: {st.session_state.franke_error}")
 
-    # Bottom-docked composer: text input on left, tool dropdown middle, send on right.
-    with st.container(key="message_composer"):
-        with st.form("message_form", clear_on_submit=True):
-            input_col, tool_col, send_col = st.columns(
-                [6.4, 2.1, 1.1],
-                vertical_alignment="center",
-            )
+# ============================================================
+# ENGINEERING MODE
+# ============================================================
 
-            with input_col:
-                prompt = st.text_input(
-                    "Message",
-                    placeholder="Ask Franke something...",
-                    label_visibility="collapsed",
-                )
+elif st.session_state.page == "engineering_mode":
+    from engineering_mode import render_engineering_mode
 
-            with tool_col:
-                selected_tool = st.selectbox(
-                    "Tool selector",
-                    options=TOOL_OPTIONS,
-                    index=0,
-                    label_visibility="collapsed",
-                )
+    user_id = st.session_state.user_id
+    memory = get_user_memory(database, user_id) if user_id else None
 
-            with send_col:
-                submitted = st.form_submit_button(
-                    "Send",
-                    use_container_width=True,
-                )
-
-    if submitted and prompt.strip():
-
-        clean_prompt = prompt.strip()
-        st.session_state.franke_error = None
-
-        st.session_state.messages.append(
-            {
-                "role": "user",
-                "content": clean_prompt,
-            }
-        )
-
-        # "Generate Graph" and "Analyse Data" currently pass the selected intent
-        # to learning_func(request_for_franke) until separate tool handlers exist.
-        if selected_tool == "Automatic":
-            request_for_franke = clean_prompt
-        else:
-            request_for_franke = (
-                f"Student-selected intent: {selected_tool}\n"
-                f"Student's request: {clean_prompt}"
-            )
-
-        with st.spinner("Franke is thinking..."):
-            try:
-                result = invoke_franke(
-                    request_for_franke,
-                    student_memory=memory,
-                    conversation_history=st.session_state.messages[:-1],
-                )
-
-                if isinstance(result, dict):
-                    answer = result.get("explanation", str(result))
-                else:
-                    answer = str(result)
-
-                if not answer.strip():
-                    answer = "I couldn't generate an explanation. Please try again."
-
-            except Exception as error:
-                answer = (
-                    "An error occurred while generating a response. "
-                    "Please try again later."
-                )
-                st.session_state.franke_error = (
-                    f"{type(error).__name__}: {error}"
-                )
-
-        st.session_state.messages.append(
-            {
-                "role": "assistant",
-                "content": answer,
-            }
-        )
-
-        try:
-            memory = process_message(memory, clean_prompt)
-            save_memory(database, DATABASE_FILE)
-        except Exception as error:
-            st.warning(f"Memory update failed: {error}")
-
+    if memory is None:
+        st.error("Please log in to use Engineering Mode.")
+        st.session_state.user_id = None
+        st.session_state.page = "welcome"
         st.rerun()
 
-    elif submitted and not prompt.strip():
-        st.warning("Please type a message before sending.")
+    render_engineering_mode(user_id, platform_header=True)
         

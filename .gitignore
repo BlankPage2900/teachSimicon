@@ -2,3 +2,9 @@
 .venv/
 .venv312/
 __pycache__/
+engineering.sqlite3*
+*.learning.sqlite3*
+*.learning_files/
+engineering_uploads/
+engineering_uploads.pre_restore_*/
+engineering_uploads.restore_staging/
